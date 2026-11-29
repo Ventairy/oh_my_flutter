@@ -1,3 +1,10 @@
+## 0.35.0
+
+- Run tasks in order with independent `AsyncQueue` instances and await each task’s result.
+- **Breaking:** SnapList now passes the cause of each index change to
+  `onIndexChanged`. Use `(index, source)` to react by source or `(index, _)` if
+  you only need the index.
+
 ## 0.34.1
 
 - Remove the outdated manual dependency example from the installation instructions.

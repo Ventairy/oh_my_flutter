@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import '../transition_preparation/linear_transition_progress.dart';
 import '../transition_preparation/prepared_transition.dart';
 import 'snap_list_alignment.dart';
+import 'snap_list_index_change_source.dart';
 
 part '_render_snap_list_eager_content.dart';
 part '_render_snap_list_trailing.dart';
@@ -189,8 +190,13 @@ class SnapList extends StatefulWidget {
   /// Fetching, errors, and retry actions belong to the caller.
   final WidgetBuilder? trailingBuilder;
 
-  /// Called when a different real item finishes settling, not on first mount.
-  final ValueChanged<int>? onIndexChanged;
+  /// Reports the new main-item index and its source after the index changes.
+  ///
+  /// A jump reports immediately. Initial mounting and movement that keeps the
+  /// same main-item index do not call this callback.
+  ///
+  /// See the [SnapList guide](https://github.com/Ventairy/oh_my_flutter/blob/main/doc/widgets/snap_list.md).
+  final void Function(int index, SnapListIndexChangeSource source)? onIndexChanged;
 
   /// Animates arriving items and trailing content with an effect that follows scrolling.
   ///
@@ -222,6 +228,7 @@ class _SnapListState extends State<SnapList> {
     curve: widget.curve,
     reverseCurve: widget.reverseCurve,
     reducedMotion: false,
+    onIndexCommitted: _recordIndexChange,
   )..addListener(_changed);
   late final _scrollController = _SnapListScrollController(_motion);
   late final _nested = _SnapListNestedScroll(_motion);
@@ -232,6 +239,8 @@ class _SnapListState extends State<SnapList> {
   SnapListController? _controller;
   AxisDirection? _direction;
   int? _reportedIndex;
+  int? _observedIndex;
+  SnapListIndexChangeSource _indexChangeSource = SnapListIndexChangeSource.unknown;
   bool _scheduled = false;
   double _extent = 0;
   double _itemExtent = 0;
@@ -365,6 +374,7 @@ class _SnapListState extends State<SnapList> {
       revealTrailing: useTrailing,
       appendedPage: appendedMainIndex == null ? null : _pageOf(appendedMainIndex),
     );
+    _recordIndexChange(SnapListIndexChangeSource.contentUpdate);
   }
 
   @override
@@ -373,7 +383,7 @@ class _SnapListState extends State<SnapList> {
     _readItemKeys();
     _controller = widget.controller?.._attach(this);
     _motion.configure(itemCount: _count, itemStride: 1);
-    _reportedIndex = _motion.index;
+    _reportedIndex = _observedIndex = _index;
   }
 
   @override
@@ -447,6 +457,7 @@ class _SnapListState extends State<SnapList> {
         appendedPage: null,
       );
     }
+    _recordIndexChange(SnapListIndexChangeSource.contentUpdate);
     _scheduleChanged();
     if (widget.trailingBuilder == null) _trailingMeasured(0);
   }
@@ -460,12 +471,12 @@ class _SnapListState extends State<SnapList> {
     if (identical(_controller, controller)) _controller = null;
   }
 
-  Future<bool> _navigate(int direction) async {
+  Future<bool> _navigate(int direction, {required SnapListIndexChangeSource source}) async {
     if (widget.transientItem != null && _index != _resolvedAt) {
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return false;
     }
-    return await _motion.navigate(direction);
+    return await _motion.navigate(direction, source: source);
   }
 
   void _jumpTo(int index) {
@@ -487,6 +498,13 @@ class _SnapListState extends State<SnapList> {
     });
   }
 
+  void _recordIndexChange(SnapListIndexChangeSource source) {
+    final index = _index;
+    if (index == _observedIndex) return;
+    _observedIndex = index;
+    _indexChangeSource = source;
+  }
+
   void _changed() {
     if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
       _scheduleChanged();
@@ -500,7 +518,7 @@ class _SnapListState extends State<SnapList> {
     }
     if (index != _reportedIndex) {
       _reportedIndex = index;
-      if (index != null) widget.onIndexChanged?.call(index);
+      if (index != null) widget.onIndexChanged?.call(index, _indexChangeSource);
     }
     final pixels = _motion.displayPixels;
     _updateTransitions();
@@ -699,7 +717,12 @@ class _SnapListState extends State<SnapList> {
     if (key != forward && key != backward && key != LogicalKeyboardKey.pageDown && key != LogicalKeyboardKey.pageUp) {
       return KeyEventResult.ignored;
     }
-    unawaited(_navigate(key == forward || key == LogicalKeyboardKey.pageDown ? 1 : -1));
+    unawaited(
+      _navigate(
+        key == forward || key == LogicalKeyboardKey.pageDown ? 1 : -1,
+        source: SnapListIndexChangeSource.keyboard,
+      ),
+    );
     return KeyEventResult.handled;
   }
 

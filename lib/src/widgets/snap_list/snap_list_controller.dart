@@ -28,10 +28,12 @@ class SnapListController extends ChangeNotifier {
   ///
   /// Completes false when unavailable, interrupted, detached, or settled on
   /// trailing content. Appending items there can advance the list afterward.
-  Future<bool> next() => _client?._navigate(1) ?? Future<bool>.value(false);
+  Future<bool> next() =>
+      _client?._navigate(1, source: SnapListIndexChangeSource.programmatic) ?? Future<bool>.value(false);
 
   /// Returns one item, completing true only when that item is reached.
-  Future<bool> previous() => _client?._navigate(-1) ?? Future<bool>.value(false);
+  Future<bool> previous() =>
+      _client?._navigate(-1, source: SnapListIndexChangeSource.programmatic) ?? Future<bool>.value(false);
 
   /// Shows an item immediately, without animated travel through other items.
   ///

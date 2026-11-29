@@ -203,9 +203,20 @@ to, and stays at the last real item while trailing content is shown. `position` 
 with integer values at item anchors. Empty lists have no index or position.
 `isMoving` excludes stationary trailing content.
 
-Use `onIndexChanged` for completed item changes. Initial mounting does not
-emit an item-change callback. A new gesture or controller action interrupts
-movement from its current position.
+Use `onIndexChanged: (index, source) { ... }` to react to a new main item.
+For example, you can record a swipe in analytics when `source` is
+`SnapListIndexChangeSource.swipe` and skip it for a controller-driven change.
+
+`pointerScroll` covers wheel-style input and recognized trackpad pans.
+`keyboard` covers SnapList's arrow and page keys, and `programmatic` covers
+controller commands. `contentUpdate` covers changes caused by list updates,
+such as a selected item moving to a new index. If Flutter does not provide a
+reliable origin, SnapList reports `unknown`. This can happen with accessibility
+scrolling.
+
+Initial mounting and movement that keeps the same main-item index do not emit a
+callback. A new gesture or controller action interrupts movement from its
+current position.
 
 ## Trailing content
 
@@ -218,7 +229,7 @@ SnapList.builder(
   itemKeyBuilder: (index) => ValueKey(entries[index].id),
   itemCount: entries.length,
   itemBuilder: (context, index) => EntryCard(entry: entries[index]),
-  onIndexChanged: (index) {
+  onIndexChanged: (index, _) {
     if (index >= entries.length - 2 && !isLoading && hasMore) {
       fetchMore();
     }

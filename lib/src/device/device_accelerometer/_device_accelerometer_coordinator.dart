@@ -6,7 +6,7 @@ final class _DeviceAccelerometerCoordinator with WidgetsBindingObserver {
   final DeviceAccelerometerHostApi _api;
   final Stream<DeviceAccelerometerPlatformSample> Function() _samples;
   final List<_DeviceAccelerometerListener> _listeners = [];
-  Future<void> _pending = Future<void>.value();
+  final _updates = AsyncQueue();
   StreamSubscription<DeviceAccelerometerPlatformSample>? _source;
   WidgetsBinding? _binding;
   int? _interval;
@@ -48,12 +48,7 @@ final class _DeviceAccelerometerCoordinator with WidgetsBindingObserver {
     unawaited(_update());
   }
 
-  Future<void> _update() {
-    final operation = _pending.then((_) => _reconcile());
-    // Retain a successful queue tail so failures cannot block later attempts.
-    _pending = operation.then<void>((_) {}, onError: (Object _, StackTrace _) {});
-    return operation;
-  }
+  Future<void> _update() => _updates.enqueue(_reconcile);
 
   int? get _desiredInterval {
     if (!_foreground || _listeners.isEmpty) return null;

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../async_queue.dart';
 import '../../exceptions/device_accelerometer_exception.dart';
 import '../../exceptions/device_accelerometer_exception_reason.dart';
 import '../../gen/device_accelerometer/device_accelerometer.g.dart';

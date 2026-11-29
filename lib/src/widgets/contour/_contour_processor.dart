@@ -45,7 +45,7 @@ class _ContourProcessor {
   }
 
   static final _awaitingAcknowledgements = <int, _ContourWebWork>{};
-  static Future<void>? _webQueue;
+  static final _webQueue = AsyncQueue();
   static final _webWork = <int, _ContourWebWork>{};
   static int? _webActiveId;
   static int _webActive = 0;
@@ -352,13 +352,7 @@ class _ContourProcessor {
 
   static void _enqueueWeb(_ContourWebWork work) {
     _webWork[work.id] = work;
-    final next = (_webQueue ?? Future<void>.value()).then((_) => _runWeb(work));
-    _webQueue = next;
-    unawaited(
-      next.then((_) {
-        if (identical(_webQueue, next)) _webQueue = null;
-      }),
-    );
+    unawaited(_webQueue.enqueue(() => _runWeb(work)));
   }
 
   static Future<void> _runWeb(_ContourWebWork work) async {

@@ -63,6 +63,7 @@ void main() {
   });
   testWidgets('when eager keyed items reorder, it should retain the selected item and state', (tester) async {
     final controller = SnapListController();
+    final changes = <(int, SnapListIndexChangeSource)>[];
     var order = [0, 1, 2];
     late StateSetter update;
     await tester.pumpWidget(
@@ -72,6 +73,7 @@ void main() {
             update = setState;
             return SnapList(
               controller: controller,
+              onIndexChanged: (index, source) => changes.add((index, source)),
               incomingTransitionBuilder: (_, progress, details, child) =>
                   FadeTransition(opacity: progress, child: child),
               outgoingTransitionBuilder: (_, progress, details, child) =>
@@ -86,7 +88,14 @@ void main() {
     await tester.tap(find.text('0:0'));
     update(() => order = [1, 2, 0]);
     await tester.pumpAndSettle();
-    expect((controller.index, find.text('0:1').evaluate().length), (2, 1));
+    expect(
+      [controller.index, find.text('0:1').evaluate().length, changes],
+      [
+        2,
+        1,
+        [(2, SnapListIndexChangeSource.contentUpdate)],
+      ],
+    );
   });
   testWidgets('when a lazy list animates within its prepared range, it should not rebuild item content each frame', (
     tester,
@@ -171,6 +180,7 @@ void main() {
   });
   testWidgets('when the selected item is removed, it should select the nearest remaining index', (tester) async {
     final controller = SnapListController();
+    final changes = <(int, SnapListIndexChangeSource)>[];
     var count = 3;
     late StateSetter update;
     await tester.pumpWidget(
@@ -178,7 +188,11 @@ void main() {
         StatefulBuilder(
           builder: (_, setState) {
             update = setState;
-            return SnapList(controller: controller, children: SnapListTestHost.cards(count));
+            return SnapList(
+              controller: controller,
+              onIndexChanged: (index, source) => changes.add((index, source)),
+              children: SnapListTestHost.cards(count),
+            );
           },
         ),
       ),
@@ -189,9 +203,17 @@ void main() {
       await tester.pumpAndSettle();
       await result;
     }
+    changes.clear();
     update(() => count = 1);
     await tester.pumpAndSettle();
-    expect((controller.position, controller.index), (0, 0));
+    expect(
+      [controller.position, controller.index, changes],
+      [
+        0,
+        0,
+        [(0, SnapListIndexChangeSource.contentUpdate)],
+      ],
+    );
   });
   testWidgets('when the axis changes during movement, it should cancel the old command and retain the selected item', (
     tester,
@@ -221,6 +243,7 @@ void main() {
 
   testWidgets('when ticker mode disables during movement, it should finish at the selected item', (tester) async {
     final controller = SnapListController();
+    final changes = <(int, SnapListIndexChangeSource)>[];
     final tickerEnabled = ValueNotifier<bool>(true);
     addTearDown(tickerEnabled.dispose);
     await tester.pumpWidget(
@@ -230,6 +253,7 @@ void main() {
           builder: (_, enabled, child) => TickerMode(enabled: enabled, child: child!),
           child: SnapList(
             controller: controller,
+            onIndexChanged: (index, source) => changes.add((index, source)),
             duration: const Duration(milliseconds: 400),
             children: SnapListTestHost.cards(3),
           ),
@@ -244,7 +268,16 @@ void main() {
     tickerEnabled.value = false;
     await tester.pump();
     await tester.pump();
-    expect((controller.position, controller.index, controller.isMoving, completed), (1, 1, false, true));
+    expect(
+      [controller.position, controller.index, controller.isMoving, completed, changes],
+      [
+        1,
+        1,
+        false,
+        true,
+        [(1, SnapListIndexChangeSource.programmatic)],
+      ],
+    );
   });
 
   testWidgets('when ticker mode disables during backward movement, it should finish at the previous item', (

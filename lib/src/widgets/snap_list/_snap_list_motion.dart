@@ -8,6 +8,7 @@ class _SnapListMotion extends ChangeNotifier {
     required this.curve,
     required this.reverseCurve,
     required this.reducedMotion,
+    required this.onIndexCommitted,
   });
 
   static const _minFlingVelocity = 400.0;
@@ -18,6 +19,7 @@ class _SnapListMotion extends ChangeNotifier {
   Curve curve;
   Curve reverseCurve;
   bool reducedMotion;
+  final void Function(SnapListIndexChangeSource source) onIndexCommitted;
   _SnapListPosition? scroll;
   int count = 0;
   int? index;
@@ -35,6 +37,7 @@ class _SnapListMotion extends ChangeNotifier {
   Completer<bool>? _result;
   Timer? _wheelTimer;
   bool _wheelActive = false;
+  SnapListIndexChangeSource _dragSource = SnapListIndexChangeSource.unknown;
   double? _lastPosition;
   bool _tickerEnabled = true;
   ({int generation, double destination})? _activeSettle;
@@ -113,8 +116,9 @@ class _SnapListMotion extends ChangeNotifier {
     scroll?.jumpTo(activeSettle.destination);
   }
 
-  void beginDrag() {
+  void beginDrag(SnapListIndexChangeSource source) {
     interrupt();
+    _dragSource = source;
     _anchor = (itemPosition ?? 0).round().clamp(0, math.max(0, count - 1));
     dragging = true;
   }
@@ -128,7 +132,7 @@ class _SnapListMotion extends ChangeNotifier {
 
   void cancelDrag() {
     dragging = false;
-    unawaited(_settle(_anchor * stride, cancel: true));
+    unawaited(_settle(_anchor * stride, source: _dragSource, cancel: true));
   }
 
   void release(double velocity) {
@@ -144,13 +148,20 @@ class _SnapListMotion extends ChangeNotifier {
           ? velocity > 0
           : reveal >= revealExtent * commitThreshold;
       trailingCommitted = commitReveal;
-      unawaited(_settle(commitReveal ? maxExtent : lastAnchor, cancel: !commitReveal));
+      unawaited(_settle(commitReveal ? maxExtent : lastAnchor, source: _dragSource, cancel: !commitReveal));
       return;
     }
-    unawaited(_settle(destination.clamp(0, math.max(0, count - 1)) * stride, cancel: !commit, reverse: direction < 0));
+    unawaited(
+      _settle(
+        destination.clamp(0, math.max(0, count - 1)) * stride,
+        source: _dragSource,
+        cancel: !commit,
+        reverse: direction < 0,
+      ),
+    );
   }
 
-  Future<bool> navigate(int direction) {
+  Future<bool> navigate(int direction, {required SnapListIndexChangeSource source}) {
     if (dragging || count == 0 || scroll == null || !scroll!.hasContentDimensions) return Future<bool>.value(false);
     final destination = (index ?? 0) + (trailingCommitted && direction < 0 ? 0 : direction);
     if (destination < 0 || destination > count || (destination == count && revealExtent == 0)) {
@@ -160,7 +171,7 @@ class _SnapListMotion extends ChangeNotifier {
     final result = Completer<bool>();
     _result = result;
     trailingCommitted = destination == count;
-    unawaited(_settle(destination == count ? maxExtent : destination * stride, reverse: direction < 0));
+    unawaited(_settle(destination == count ? maxExtent : destination * stride, source: source, reverse: direction < 0));
     return result.future;
   }
 
@@ -170,13 +181,19 @@ class _SnapListMotion extends ChangeNotifier {
     interrupt();
     _trailingChanged = false;
     index = itemIndex;
+    onIndexCommitted(SnapListIndexChangeSource.programmatic);
     moving = false;
     final alreadyAtDestination = pixels == destination;
     scroll!.jumpTo(destination);
     if (alreadyAtDestination) notifyListeners();
   }
 
-  Future<void> _settle(double destination, {bool cancel = false, bool reverse = false}) async {
+  Future<void> _settle(
+    double destination, {
+    required SnapListIndexChangeSource source,
+    bool cancel = false,
+    bool reverse = false,
+  }) async {
     final position = scroll;
     if (position == null) return;
     final generation = ++_generation;
@@ -194,7 +211,10 @@ class _SnapListMotion extends ChangeNotifier {
     if (generation != _generation) return;
     _activeSettle = null;
     moving = false;
-    if (!trailingCommitted && target != null) index = target;
+    if (!trailingCommitted && target != null) {
+      index = target;
+      onIndexCommitted(source);
+    }
     final reachedItem = target != null;
     target = null;
     _preserveOffset = false;
@@ -215,12 +235,18 @@ class _SnapListMotion extends ChangeNotifier {
     if (appended != null && trailingCommitted) {
       trailingCommitted = false;
       _trailingChanged = false;
-      unawaited(_settle(appended * stride));
+      unawaited(_settle(appended * stride, source: SnapListIndexChangeSource.contentUpdate));
     } else if (_trailingChanged) {
       _trailingChanged = false;
       if (trailingCommitted) {
         trailingCommitted = revealExtent > 0;
-        unawaited(_settle(lastAnchor + revealExtent, cancel: !trailingCommitted));
+        unawaited(
+          _settle(
+            lastAnchor + revealExtent,
+            source: SnapListIndexChangeSource.contentUpdate,
+            cancel: !trailingCommitted,
+          ),
+        );
       }
     }
   }
@@ -234,7 +260,7 @@ class _SnapListMotion extends ChangeNotifier {
 
   void wheel(double delta) {
     if (delta == 0 || count == 0) return;
-    if (!_wheelActive) beginDrag();
+    if (!_wheelActive) beginDrag(SnapListIndexChangeSource.pointerScroll);
     _wheelActive = true;
     _wheelTimer?.cancel();
     final destination = (pixels + delta).clamp(dragMin, dragMax);

@@ -17,7 +17,12 @@ class _SnapListPosition extends ScrollPositionWithSingleContext {
 
   @override
   Drag drag(DragStartDetails details, VoidCallback dragCancelCallback) {
-    motion.beginDrag();
+    final source = switch (details.kind) {
+      PointerDeviceKind.trackpad => SnapListIndexChangeSource.pointerScroll,
+      null => SnapListIndexChangeSource.unknown,
+      _ => SnapListIndexChangeSource.swipe,
+    };
+    motion.beginDrag(source);
     return _SnapListDrag(super.drag(details, dragCancelCallback), motion);
   }
 
@@ -43,7 +48,7 @@ class _SnapListPosition extends ScrollPositionWithSingleContext {
   @override
   Future<void> moveTo(double to, {Duration? duration, Curve? curve, bool? clamp = true}) async {
     if (to == pixels) return;
-    await motion.navigate(to > pixels ? 1 : -1);
+    await motion.navigate(to > pixels ? 1 : -1, source: SnapListIndexChangeSource.unknown);
   }
 
   @override

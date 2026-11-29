@@ -288,15 +288,22 @@ void main() {
 
   testWidgets('when a drag is cancelled, it should return without committing', (tester) async {
     final controller = SnapListController();
+    final changes = <(int, SnapListIndexChangeSource)>[];
     await tester.pumpWidget(
-      SnapListTestHost.app(SnapList(controller: controller, children: SnapListTestHost.cards(3))),
+      SnapListTestHost.app(
+        SnapList(
+          controller: controller,
+          onIndexChanged: (index, source) => changes.add((index, source)),
+          children: SnapListTestHost.cards(3),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     final gesture = await tester.startGesture(tester.getCenter(find.byType(SnapList)));
     await gesture.moveBy(const Offset(0, -200));
     await gesture.cancel();
     await tester.pumpAndSettle();
-    expect((controller.position, controller.index), (0, 0));
+    expect((controller.position, controller.index, changes.isEmpty), (0, 0, true));
   });
 
   testWidgets('when an empty list is shown, it should have no selected item', (tester) async {
@@ -308,8 +315,15 @@ void main() {
 
   testWidgets('when wheel events form a burst, it should move at most one item', (tester) async {
     final controller = SnapListController();
+    final changes = <(int, SnapListIndexChangeSource)>[];
     await tester.pumpWidget(
-      SnapListTestHost.app(SnapList(controller: controller, children: SnapListTestHost.cards(4))),
+      SnapListTestHost.app(
+        SnapList(
+          controller: controller,
+          onIndexChanged: (index, source) => changes.add((index, source)),
+          children: SnapListTestHost.cards(4),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     for (var i = 0; i < 5; i++) {
@@ -319,6 +333,6 @@ void main() {
     }
     await tester.pump(const Duration(milliseconds: 121));
     await tester.pumpAndSettle();
-    expect(controller.index, 1);
+    expect(changes, [(1, SnapListIndexChangeSource.pointerScroll)]);
   });
 }
