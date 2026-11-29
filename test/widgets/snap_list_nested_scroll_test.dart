@@ -8,12 +8,14 @@ void main() {
   for (final axis in Axis.values) {
     testWidgets('when a nested $axis scrollable reaches its edge, it should transfer the same drag', (tester) async {
       final controller = SnapListController();
+      final changes = <(int, SnapListIndexChangeSource)>[];
       final inner = ScrollController();
       await tester.pumpWidget(
         SnapListTestHost.app(
           SnapList(
             axis: axis,
             controller: controller,
+            onIndexChanged: (index, source) => changes.add((index, source)),
             children: [
               SingleChildScrollView(
                 controller: inner,
@@ -38,7 +40,7 @@ void main() {
       await gesture.moveBy(axis == Axis.vertical ? const Offset(0, -180) : const Offset(-160, 0));
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(controller.index, 1);
+      expect(changes, [(1, SnapListIndexChangeSource.swipe)]);
     });
   }
   testWidgets('when nested content can still scroll, it should not change the selected item', (tester) async {

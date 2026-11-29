@@ -6,7 +6,7 @@ final class _NativeSelectableTextBrowserContextMenu {
   static final instance = _NativeSelectableTextBrowserContextMenu._();
 
   final Set<Object> _leases = Set<Object>.identity();
-  Future<void> _operation = Future<void>.value();
+  final _operations = AsyncQueue();
   bool _restoreWhenIdle = false;
 
   void acquire(Object lease) {
@@ -16,18 +16,18 @@ final class _NativeSelectableTextBrowserContextMenu {
     if (BrowserContextMenu.enabled) {
       _restoreWhenIdle = true;
     }
-    _queueOperation(() async {
+    _operations.enqueue(() async {
       if (_leases.isNotEmpty && BrowserContextMenu.enabled) {
         await BrowserContextMenu.disableContextMenu();
       }
-    });
+    }).ignore();
   }
 
   void release(Object lease) {
     if (!kIsWeb || !_leases.remove(lease) || _leases.isNotEmpty) {
       return;
     }
-    _queueOperation(() async {
+    _operations.enqueue(() async {
       if (_leases.isEmpty && _restoreWhenIdle) {
         if (!BrowserContextMenu.enabled) {
           await BrowserContextMenu.enableContextMenu();
@@ -36,10 +36,6 @@ final class _NativeSelectableTextBrowserContextMenu {
           _restoreWhenIdle = false;
         }
       }
-    });
-  }
-
-  void _queueOperation(Future<void> Function() operation) {
-    _operation = _operation.then((_) => operation()).catchError((Object _) {});
+    }).ignore();
   }
 }

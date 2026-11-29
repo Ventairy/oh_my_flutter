@@ -7,6 +7,7 @@
 /// ```
 library;
 
+export 'src/async_queue.dart' show AsyncQueue;
 export 'src/country/country.dart' show Country;
 export 'src/debouncer.dart' show Debouncer;
 export 'src/device/device.dart' show Device;
@@ -120,3 +121,4 @@ export 'src/widgets/skeleton/skeleton.dart'
 export 'src/widgets/snap_list/snap_list.dart'
     show SnapList, SnapListController, SnapListTransientItem, SnapListTransitionBuilder, SnapListTransitionDetails;
 export 'src/widgets/snap_list/snap_list_alignment.dart' show SnapListAlignment;
+export 'src/widgets/snap_list/snap_list_index_change_source.dart' show SnapListIndexChangeSource;

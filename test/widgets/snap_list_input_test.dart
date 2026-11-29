@@ -45,8 +45,15 @@ void main() {
 
   testWidgets('when touch takes over a wheel burst, it should stay under the finger until release', (tester) async {
     final controller = SnapListController();
+    final changes = <(int, SnapListIndexChangeSource)>[];
     await tester.pumpWidget(
-      SnapListTestHost.app(SnapList(controller: controller, children: SnapListTestHost.cards(3))),
+      SnapListTestHost.app(
+        SnapList(
+          controller: controller,
+          onIndexChanged: (index, source) => changes.add((index, source)),
+          children: SnapListTestHost.cards(3),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     final point = tester.getCenter(find.byType(SnapList));
@@ -57,28 +64,49 @@ void main() {
     final heldPosition = controller.position;
     await tester.pump(const Duration(milliseconds: 121));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(controller.position, heldPosition);
-    await gesture.cancel();
+    final positionAfterWheelTimeout = controller.position;
+    await gesture.moveBy(const Offset(0, -200));
+    await gesture.up();
     await tester.pumpAndSettle();
+    expect(
+      [positionAfterWheelTimeout, changes],
+      [
+        heldPosition,
+        [(1, SnapListIndexChangeSource.swipe)],
+      ],
+    );
   });
 
   testWidgets('when horizontal direction is RTL, it should advance toward the logical end', (tester) async {
     final controller = SnapListController();
+    final changes = <(int, SnapListIndexChangeSource)>[];
     await tester.pumpWidget(
       SnapListTestHost.app(
-        SnapList(axis: Axis.horizontal, controller: controller, children: SnapListTestHost.cards(3)),
+        SnapList(
+          axis: Axis.horizontal,
+          controller: controller,
+          onIndexChanged: (index, source) => changes.add((index, source)),
+          children: SnapListTestHost.cards(3),
+        ),
         direction: TextDirection.rtl,
       ),
     );
     await tester.pumpAndSettle();
     await tester.drag(find.byType(SnapList), const Offset(200, 0));
     await tester.pumpAndSettle();
-    expect(controller.index, 1);
+    expect(changes, [(1, SnapListIndexChangeSource.swipe)]);
   });
   testWidgets('when a trackpad pan ends, it should settle on the next item', (tester) async {
     final controller = SnapListController();
+    final changes = <(int, SnapListIndexChangeSource)>[];
     await tester.pumpWidget(
-      SnapListTestHost.app(SnapList(controller: controller, children: SnapListTestHost.cards(3))),
+      SnapListTestHost.app(
+        SnapList(
+          controller: controller,
+          onIndexChanged: (index, source) => changes.add((index, source)),
+          children: SnapListTestHost.cards(3),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     final gesture = await tester.createGesture(kind: PointerDeviceKind.trackpad);
@@ -87,15 +115,17 @@ void main() {
     await gesture.panZoomUpdate(tester.getCenter(find.byType(SnapList)), pan: const Offset(0, -230));
     await gesture.panZoomEnd();
     await tester.pumpAndSettle();
-    expect(controller.index, 1);
+    expect(changes, [(1, SnapListIndexChangeSource.pointerScroll)]);
   });
   testWidgets('when a nested trackpad pan reaches its edge, it should transfer to the list', (tester) async {
     final controller = SnapListController();
+    final changes = <(int, SnapListIndexChangeSource)>[];
     final inner = ScrollController();
     await tester.pumpWidget(
       SnapListTestHost.app(
         SnapList(
           controller: controller,
+          onIndexChanged: (index, source) => changes.add((index, source)),
           children: [
             SingleChildScrollView(
               controller: inner,
@@ -115,13 +145,20 @@ void main() {
     await gesture.panZoomUpdate(point, pan: const Offset(0, -240));
     await gesture.panZoomEnd();
     await tester.pumpAndSettle();
-    expect(controller.index, 1);
+    expect(changes, [(1, SnapListIndexChangeSource.pointerScroll)]);
   });
   testWidgets('when accessibility requests scrolling forward, it should update the selected index', (tester) async {
     final semantics = tester.ensureSemantics();
     final controller = SnapListController();
+    final changes = <(int, SnapListIndexChangeSource)>[];
     await tester.pumpWidget(
-      SnapListTestHost.app(SnapList(controller: controller, children: SnapListTestHost.cards(3))),
+      SnapListTestHost.app(
+        SnapList(
+          controller: controller,
+          onIndexChanged: (index, source) => changes.add((index, source)),
+          children: SnapListTestHost.cards(3),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     final owner = tester.binding.renderViews.first.owner!.semanticsOwner!;
@@ -137,7 +174,24 @@ void main() {
     visit(owner.rootSemanticsNode!);
     owner.performAction(target!.id, ui.SemanticsAction.scrollUp);
     await tester.pumpAndSettle();
-    expect(controller.index, 1);
+    expect(changes, [(1, SnapListIndexChangeSource.unknown)]);
     semantics.dispose();
+  });
+  testWidgets('when Flutter moves the scroll position directly, it should report an unknown origin', (tester) async {
+    final changes = <(int, SnapListIndexChangeSource)>[];
+    await tester.pumpWidget(
+      SnapListTestHost.app(
+        SnapList(
+          onIndexChanged: (index, source) => changes.add((index, source)),
+          children: SnapListTestHost.cards(3),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final scrollable = tester.state<ScrollableState>(find.byType(Scrollable));
+    final pending = scrollable.position.moveTo(400);
+    await tester.pumpAndSettle();
+    await pending;
+    expect(changes, [(1, SnapListIndexChangeSource.unknown)]);
   });
 }

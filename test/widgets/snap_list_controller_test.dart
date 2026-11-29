@@ -90,14 +90,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(() => controller.jumpTo(2), throwsAssertionError);
   });
-  testWidgets('when jumping to the selected item, it should not report an item change', (tester) async {
+  testWidgets('when moving with next and previous, it should report each settled index', (tester) async {
     final controller = SnapListController();
-    final changes = <int>[];
+    final changes = <(int, SnapListIndexChangeSource)>[];
     await tester.pumpWidget(
       SnapListTestHost.app(
         SnapList(
           controller: controller,
-          onIndexChanged: changes.add,
+          onIndexChanged: (index, source) => changes.add((index, source)),
+          children: SnapListTestHost.cards(3),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final countsBeforeSettling = <int>[];
+    for (final navigate in [controller.next, controller.previous]) {
+      final pending = navigate();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+      countsBeforeSettling.add(changes.length);
+      await tester.pumpAndSettle();
+      await pending;
+    }
+    expect(
+      [countsBeforeSettling, changes],
+      [
+        [0, 1],
+        [(1, SnapListIndexChangeSource.programmatic), (0, SnapListIndexChangeSource.programmatic)],
+      ],
+    );
+  });
+  testWidgets('when jumping to the selected item, it should not report an item change', (tester) async {
+    final controller = SnapListController();
+    final changes = <(int, SnapListIndexChangeSource)>[];
+    await tester.pumpWidget(
+      SnapListTestHost.app(
+        SnapList(
+          controller: controller,
+          onIndexChanged: (index, source) => changes.add((index, source)),
           children: SnapListTestHost.cards(3),
         ),
       ),
@@ -106,14 +136,16 @@ void main() {
     controller
       ..jumpTo(2)
       ..jumpTo(2);
-    expect(changes, [2]);
+    expect(changes, [(2, SnapListIndexChangeSource.programmatic)]);
   });
   testWidgets('when jumping during navigation, it should interrupt the pending result', (tester) async {
     final controller = SnapListController();
+    final changes = <(int, SnapListIndexChangeSource)>[];
     await tester.pumpWidget(
       SnapListTestHost.app(
         SnapList(
           controller: controller,
+          onIndexChanged: (index, source) => changes.add((index, source)),
           duration: const Duration(seconds: 1),
           children: SnapListTestHost.cards(5),
         ),
@@ -124,7 +156,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     controller.jumpTo(4);
     await tester.pumpAndSettle();
-    expect((await pending, controller.index, controller.position, controller.isMoving), (false, 4, 4, false));
+    expect(
+      [await pending, controller.index, controller.position, controller.isMoving, changes],
+      [
+        false,
+        4,
+        4,
+        false,
+        [(4, SnapListIndexChangeSource.programmatic)],
+      ],
+    );
   });
   testWidgets('when jumping during a drag, it should stay at the requested item after release', (tester) async {
     final controller = SnapListController();
@@ -163,8 +204,15 @@ void main() {
   });
   testWidgets('when the forward keyboard key is pressed, it should move one item', (tester) async {
     final controller = SnapListController();
+    final changes = <(int, SnapListIndexChangeSource)>[];
     await tester.pumpWidget(
-      SnapListTestHost.app(SnapList(controller: controller, children: SnapListTestHost.cards(3))),
+      SnapListTestHost.app(
+        SnapList(
+          controller: controller,
+          onIndexChanged: (index, source) => changes.add((index, source)),
+          children: SnapListTestHost.cards(3),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     final focus = tester.widget<Focus>(find.descendant(of: find.byType(SnapList), matching: find.byType(Focus)).first);
@@ -172,6 +220,13 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
-    expect((focus.onKeyEvent != null, controller.index), (true, 1));
+    expect(
+      [focus.onKeyEvent != null, controller.index, changes],
+      [
+        true,
+        1,
+        [(1, SnapListIndexChangeSource.keyboard)],
+      ],
+    );
   });
 }

@@ -100,7 +100,7 @@ class _SnapListExampleState extends State<SnapListExample> {
                 ),
             curve: Curves.easeOutCubic,
             reverseCurve: Curves.easeOutCubic,
-            onIndexChanged: (index) {
+            onIndexChanged: (index, _) {
               if (index >= _count - 2 && !_failed) unawaited(_loadMore());
             },
             trailingBuilder: (_) => SizedBox(

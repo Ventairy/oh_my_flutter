@@ -32,7 +32,7 @@ class _SnapListNestedScroll {
   void move(PointerMoveEvent event) {
     if (event.pointer != _pointer) return;
     _velocity?.addPosition(event.timeStamp, event.position);
-    _move(event.delta);
+    _move(event.delta, SnapListIndexChangeSource.swipe);
   }
 
   void panStart(PointerPanZoomStartEvent event) {
@@ -45,10 +45,10 @@ class _SnapListNestedScroll {
   void panUpdate(PointerPanZoomUpdateEvent event) {
     if (event.pointer != _pointer) return;
     _velocity?.addPosition(event.timeStamp, _panOrigin + event.pan);
-    _move(event.panDelta);
+    _move(event.panDelta, SnapListIndexChangeSource.pointerScroll);
   }
 
-  void _move(Offset movement) {
+  void _move(Offset movement, SnapListIndexChangeSource source) {
     final child = _child;
     if (child == null) return;
     var delta = -_component(movement) * _sign;
@@ -67,7 +67,7 @@ class _SnapListNestedScroll {
       child.jumpTo(childDelta > 0 ? child.maxScrollExtent : child.minScrollExtent);
       delta = delta.sign * math.max(0.0, delta.abs() - remaining);
       _hold = child.hold(() {});
-      motion.beginDrag();
+      motion.beginDrag(source);
       _transferred = true;
     }
     final destination = (motion.pixels + delta).clamp(motion.dragMin, motion.dragMax);

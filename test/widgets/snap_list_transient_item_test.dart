@@ -9,12 +9,14 @@ void main() {
 
   testWidgets('when the first opportunity is empty, it should still offer the final complete group', (tester) async {
     final pager = SnapListController();
+    final changes = <(int, SnapListIndexChangeSource)>[];
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
         child: SnapList.builder(
           itemKeyBuilder: ValueKey<int>.new,
           controller: pager,
+          onIndexChanged: (index, source) => changes.add((index, source)),
           itemCount: 4,
           itemBuilder: (_, index) => Center(child: Text('Item $index')),
           transientItem: .every(2, builder: (_, index) => index == 3 ? const Center(child: Text('Extra')) : null),
@@ -29,22 +31,43 @@ void main() {
       await reached;
       stops.add(pager.index);
     }
-    expect((stops.join(','), find.text('Extra').hitTestable().evaluate().length), ('1,2,3,3', 1));
+    expect(
+      [stops, find.text('Extra').hitTestable().evaluate().length, changes],
+      [
+        [1, 2, 3, 3],
+        1,
+        [
+          (1, SnapListIndexChangeSource.programmatic),
+          (2, SnapListIndexChangeSource.programmatic),
+          (3, SnapListIndexChangeSource.programmatic),
+        ],
+      ],
+    );
   });
   for (final eager in [false, true]) {
     testWidgets('when traversing a transient with eager=$eager, it should share both main coordinates', (tester) async {
       final fixture = _TransientFixture(eager: eager);
-      await tester.pumpWidget(fixture.build());
+      final changes = <(int, SnapListIndexChangeSource)>[];
+      await tester.pumpWidget(
+        fixture.build(onIndexChanged: (index, source) => changes.add((index, source))),
+      );
       await tester.pumpAndSettle();
       fixture.controller.jumpTo(4);
       await tester.pumpAndSettle();
-      final stops = <(int?, double?, bool)>[];
+      changes.clear();
+      final stops = <(int?, double?, bool, int)>[];
       for (final step in [1, 1, -1, -1]) {
         final reached = step > 0 ? fixture.controller.next() : fixture.controller.previous();
         await tester.pumpAndSettle();
-        stops.add((fixture.controller.index, fixture.controller.position, await reached));
+        stops.add((fixture.controller.index, fixture.controller.position, await reached, changes.length));
       }
-      expect(stops, [(4, 4.0, true), (5, 5.0, true), (4, 4.0, true), (4, 4.0, true)]);
+      expect(
+        [stops, changes],
+        [
+          [(4, 4.0, true, 0), (5, 5.0, true, 1), (4, 4.0, true, 2), (4, 4.0, true, 2)],
+          [(5, SnapListIndexChangeSource.programmatic), (4, SnapListIndexChangeSource.programmatic)],
+        ],
+      );
     });
   }
 
@@ -213,7 +236,7 @@ class _TransientFixture {
   final visited = <int>{};
   bool available = true;
 
-  Widget build() {
+  Widget build({void Function(int index, SnapListIndexChangeSource source)? onIndexChanged}) {
     final rule = SnapListTransientItem.every(
       5,
       builder: (_, index) {
@@ -225,11 +248,17 @@ class _TransientFixture {
     return Directionality(
       textDirection: TextDirection.ltr,
       child: eager
-          ? SnapList(controller: controller, transientItem: rule, children: List.generate(12, item))
+          ? SnapList(
+              controller: controller,
+              transientItem: rule,
+              onIndexChanged: onIndexChanged,
+              children: List.generate(12, item),
+            )
           : SnapList.builder(
               itemKeyBuilder: ValueKey<int>.new,
               controller: controller,
               transientItem: rule,
+              onIndexChanged: onIndexChanged,
               itemCount: count,
               trailingBuilder: trailing ? (_) => const Center(heightFactor: 2, child: Text('Trailer')) : null,
               itemBuilder: (_, i) => item(i),

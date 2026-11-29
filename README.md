@@ -282,6 +282,11 @@ on Linux and web.
 `isTestFlight` checks whether an iPhone or iPad app was installed through TestFlight.
 It can help you do things such as show a feedback button to beta testers.
 
+### AsyncQueue
+
+Runs tasks one at a time in the order you submit them. It can do things such
+as finish saving a record before a later request deletes it.
+
 ### Debouncer
 
 A debouncer waits for rapid repeated actions to stop before running work. For

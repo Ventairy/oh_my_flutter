@@ -321,6 +321,7 @@ void main() {
     tester,
   ) async {
     final controller = SnapListController();
+    final changes = <(int, SnapListIndexChangeSource)>[];
     var count = 0;
     late StateSetter update;
     await tester.pumpWidget(
@@ -333,6 +334,7 @@ void main() {
               clipBehavior: Clip.none,
               spacing: 20,
               controller: controller,
+              onIndexChanged: (index, source) => changes.add((index, source)),
               itemCount: count,
               itemBuilder: (_, index) => Text('Item $index'),
               trailingBuilder: (_) => const SizedBox.expand(child: Text('Empty')),
@@ -346,11 +348,20 @@ void main() {
     final viewport = tester.getRect(find.byType(SnapList));
     update(() => count = 3);
     await tester.pumpAndSettle();
-    expect((emptyRect, controller.index, controller.position), (viewport, 0, 0));
+    expect(
+      [emptyRect, controller.index, controller.position, changes],
+      [
+        viewport,
+        0,
+        0,
+        [(0, SnapListIndexChangeSource.contentUpdate)],
+      ],
+    );
   });
 
   testWidgets('when a lazy list appends after a committed trailing swipe, it should advance once', (tester) async {
     final controller = SnapListController();
+    final changes = <(int, SnapListIndexChangeSource)>[];
     var count = 1;
     late StateSetter update;
     await tester.pumpWidget(
@@ -362,6 +373,7 @@ void main() {
               itemKeyBuilder: ValueKey<int>.new,
               clipBehavior: Clip.none,
               controller: controller,
+              onIndexChanged: (index, source) => changes.add((index, source)),
               itemCount: count,
               itemBuilder: (_, index) => Text('Item $index'),
               trailingBuilder: (_) => const SizedBox(height: 120),
@@ -376,7 +388,14 @@ void main() {
     final revealed = controller.position;
     update(() => count = 4);
     await tester.pumpAndSettle();
-    expect((revealed, controller.index), (.3, 1));
+    expect(
+      [revealed, controller.index, changes],
+      [
+        .3,
+        1,
+        [(1, SnapListIndexChangeSource.contentUpdate)],
+      ],
+    );
   });
 
   testWidgets('when items append during a cancelled return, it should finish returning to the original item', (
