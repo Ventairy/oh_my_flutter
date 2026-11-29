@@ -18,13 +18,6 @@ Add the latest compatible release from pub.dev:
 flutter pub add oh_my_flutter
 ```
 
-Or add it directly to your `pubspec.yaml`:
-
-```yaml
-dependencies:
-  oh_my_flutter: ^0.29.0
-```
-
 Import the public library wherever you need it:
 
 ```dart

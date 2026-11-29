@@ -1,3 +1,7 @@
+## 0.34.1
+
+- Remove the outdated manual dependency example from the installation instructions.
+
 ## 0.34.0
 
 - Parse an email address with `Email` and open a draft with an optional body and subject.
