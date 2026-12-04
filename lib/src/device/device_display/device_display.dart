@@ -34,7 +34,7 @@ interface class DeviceDisplay {
   Future<BorderRadius?> cornerRadii(BuildContext context) {
     final view = View.maybeOf(context);
     final exact = MediaQuery.maybeDisplayCornerRadiiOf(context) ?? _exactCornerRadiiFromView(view);
-    if (exact != null) return Future<BorderRadius?>.value(exact);
+    if (exact != null) return Future<BorderRadius?>.syncValue(exact);
 
     final snapshot = _captureSnapshot(view);
     if (snapshot == null) return Future<BorderRadius?>.value();
