@@ -573,6 +573,28 @@ in the consuming application when using it. Matching never crosses Overlay
 boundaries, including separate branch Navigators; switching GoRouter branches
 does not animate between them.
 
+## Observer notifications
+
+To receive notifications for a Navigator, subclass `MorphNavigatorObserver`
+and install that instance in the Navigator’s `observers`. Each notification
+identifies the departing route (`from`) and the arriving route (`to`).
+The initial route and changes within a single route trigger neither callback.
+
+### `willPrepareFlights`
+
+Called once, just before Morph checks which elements can fly between the
+two routes. `operation` identifies the navigation change, such as a push or
+pop. This callback runs during navigation, even if nothing will match.
+Defer any further navigation until Navigator finishes handling the current
+change. Interactive back gestures skip this callback.
+
+### `didPrepareFlights`
+
+Called once when Morph finishes deciding which elements can fly, even if
+nothing matched. Accepted flights can still be animating. If another route
+change interrupts preparation, the earlier pair can miss this notification.
+An interactive back gesture receives it only when the gesture commits.
+
 ## Observe the lifecycle
 
 Lifecycle callbacks belong to the endpoint whose role their name describes:

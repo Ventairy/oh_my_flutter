@@ -8,7 +8,7 @@ final class _MorphNavigationScenario {
   }
 
   final Duration? duration;
-  final observer = MorphNavigatorObserver();
+  final observer = _PreparationObserver();
   final navigator = GlobalKey<NavigatorState>();
   final a = Object();
   final b = Object();

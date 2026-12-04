@@ -23,6 +23,9 @@ root README as a compact catalog that links here.
 
 - Write exclusively from the consumer's perspective: purpose, setup, visible or
   observable behavior, configuration, constraints, and focused examples.
+- Name each section for what the public API lets any consumer do. Describe
+  that capability before giving examples. A reader using the same API for a
+  different purpose should still recognize it from the heading and opening.
 - Use only exports from `package:oh_my_flutter/oh_my_flutter.dart` in examples.
 - Keep implementation and optimization machinery out of guides.
 - Treat a class as an extensible feature family when its name owns a broader

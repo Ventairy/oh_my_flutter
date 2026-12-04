@@ -48,6 +48,23 @@ class MorphNavigatorObserver extends NavigatorObserver {
     return observers.length == 1 ? observers.single : null;
   }
 
+  /// Called just before Morph checks which elements can fly from [from] to [to].
+  ///
+  /// Called once even if nothing matches. The initial route and interactive
+  /// back gestures skip this callback.
+  void willPrepareFlights({
+    required Route<Object?> from,
+    required Route<Object?> to,
+    required MorphMatchOperation operation,
+  }) {}
+
+  /// Called after Morph has prepared the shared elements for navigation from [from] to [to].
+  ///
+  /// Called once for the route pair, including when no elements matched.
+  /// Accepted flights may still be animating. Interactive back
+  /// navigation receives it only when committed.
+  void didPrepareFlights({required Route<dynamic> from, required Route<dynamic> to}) {}
+
   void _trackTarget(MorphTarget target) {
     final status = target._status;
     if (identical(status._observer?.target, this)) return;
@@ -81,19 +98,46 @@ class MorphNavigatorObserver extends NavigatorObserver {
     _tagFlights.clear();
     _tagResolutionPending = true;
     _notifyTagStatus();
-    final revision = _revision;
+    final request = _request!;
+    final revision = request.revision;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      // Coordinator reconciliation runs in post-frame microtasks, including
-      // coordinators first registered by the destination in this frame.
-      scheduleMicrotask(
-        () => scheduleMicrotask(() {
-          if (_revision != revision) return;
-          _tagResolutionPending = false;
-          _notifyTagStatus();
-        }),
-      );
+      // Read participants after the destination builds and route observers
+      // restore any offstage animation overrides.
+      scheduleMicrotask(() => _finishPreparation(request, revision));
     });
     SchedulerBinding.instance.ensureVisualUpdate();
+  }
+
+  Future<void> _finishPreparation(_MorphNavigationRequest request, int revision) async {
+    while (identical(request, _request) && revision == _revision && _owns(request.destination)) {
+      Future<void>? pending;
+      for (final reference in _coordinators) {
+        pending = reference.target?._pendingPreparation(this);
+        if (pending != null) break;
+      }
+      if (pending == null) {
+        _tagResolutionPending = false;
+        _notifyTagStatus();
+        _reportPrepared(request);
+        return;
+      }
+      await pending;
+    }
+  }
+
+  void _reportPrepared(_MorphNavigationRequest request) {
+    final from = request.source;
+    if (from == null ||
+        !identical(request, _request) ||
+        request.cancelled ||
+        request.preview ||
+        _tagResolutionPending ||
+        request.reportedPreparation ||
+        !_owns(request.destination)) {
+      return;
+    }
+    request.reportedPreparation = true;
+    didPrepareFlights(from: from, to: request.destination);
   }
 
   void _acceptTagFlight(_MorphActiveFlight flight) {
@@ -216,9 +260,19 @@ class MorphNavigatorObserver extends NavigatorObserver {
     _returningRoute = null;
     _arrivingRoute = null;
     _currentRoute = topRoute;
+    final isGestureReturn =
+        operation == MorphMatchOperation.pop &&
+        identical(previousTopRoute, _gestureRoute) &&
+        identical(topRoute, _gestureDestination);
     if (_request case final request?
-        when _gestureMoved && identical(request.source, previousTopRoute) && identical(request.destination, topRoute)) {
+        when isGestureReturn &&
+            _gestureMoved &&
+            !request.cancelled &&
+            identical(request.source, previousTopRoute) &&
+            identical(request.destination, topRoute)) {
       request.preview = false;
+      // Navigator is still dispatching didChangeTop. Allow an override to navigate.
+      scheduleMicrotask(() => _reportPrepared(request));
       return;
     }
     _request = _MorphNavigationRequest(
@@ -228,6 +282,20 @@ class MorphNavigatorObserver extends NavigatorObserver {
       operation: operation,
       revision: ++_revision,
     );
+    if (previousTopRoute != null && !isGestureReturn) {
+      try {
+        willPrepareFlights(from: previousTopRoute, to: topRoute, operation: operation);
+      } catch (error, stack) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stack,
+            library: 'oh_my_flutter Morph',
+            context: ErrorDescription('while calling willPrepareFlights'),
+          ),
+        );
+      }
+    }
     _beginTagResolution();
     _notify();
   }

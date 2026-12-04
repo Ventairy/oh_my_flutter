@@ -14,6 +14,7 @@ class _MorphCoordinator extends ChangeNotifier {
   final Map<Object, List<_MorphEndpointHandle>> _appearancesByTag = {};
   final Set<_MorphTargetGroup> _pendingGroups = {};
   bool _reconciliationScheduled = false;
+  Completer<void>? _reconciliationComplete;
   bool _reconcilingRetainedGesture = false;
   final Map<(_MorphEndpointHandle, _MorphEndpointHandle, MorphTarget), bool> _localMatchDecisions = {};
   final Map<Object, _MorphActiveFlight> _flights = {};
@@ -203,6 +204,14 @@ class _MorphCoordinator extends ChangeNotifier {
     _scheduledIncomingEndpoints.add(endpoint);
   }
 
+  Future<void>? _pendingPreparation(MorphNavigatorObserver observer) {
+    final pending = _pendingGroups.any(
+      (group) => group.endpoints.any((endpoint) => identical(endpoint.observer, observer)),
+    );
+    if (!pending) return null;
+    return (_reconciliationComplete ??= Completer<void>()).future;
+  }
+
   void _scheduleReconciliation(_MorphTargetGroup group) {
     _pendingGroups.add(group);
     if (_reconciliationScheduled) return;
@@ -212,7 +221,13 @@ class _MorphCoordinator extends ChangeNotifier {
       // Resolve after all of them have restored the routes' actual animations.
       scheduleMicrotask(() {
         _reconciliationScheduled = false;
-        _flushReconciliation();
+        final complete = _reconciliationComplete;
+        _reconciliationComplete = null;
+        try {
+          _flushReconciliation();
+        } finally {
+          complete?.complete();
+        }
       });
     });
     SchedulerBinding.instance.ensureVisualUpdate();

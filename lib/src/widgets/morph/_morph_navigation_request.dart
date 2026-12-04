@@ -24,4 +24,5 @@ final class _MorphNavigationRequest {
   int revision;
   bool preview;
   bool cancelled = false;
+  bool reportedPreparation = false;
 }

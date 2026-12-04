@@ -1,3 +1,7 @@
+## 0.36.0
+
+- Coordinate custom page motion with shared elements before and after Morph measures them using `MorphNavigatorObserver.willPrepareFlights` and `didPrepareFlights`, including when no elements match.
+
 ## 0.35.0
 
 - Run tasks in order with independent `AsyncQueue` instances and await each task’s result.

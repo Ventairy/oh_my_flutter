@@ -7,10 +7,189 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_flutter/oh_my_flutter.dart';
 
 part 'morph_navigator_observer/_morph_navigation_scenario.dart';
+part 'morph_navigator_observer/_preparation_observer.dart';
 part 'morph_navigator_observer/_recording_navigation_flight_delegate.dart';
 
 void main() {
   group('MorphNavigatorObserver', () {
+    testWidgets(
+      'when multiple flights are prepared, it should capture both destinations before the callback moves them',
+      (tester) async {
+        final observer = _PreparationObserver();
+        final navigator = GlobalKey<NavigatorState>();
+        final targets = [MorphTarget(tag: 'photo'), MorphTarget(tag: 'title')];
+        final flights = <MorphFlight<double>>[];
+        final delegate = _RecordingNavigationFlightDelegate(flights);
+        final width = ValueNotifier<double>(80);
+        addTearDown(width.dispose);
+        Widget page() => ValueListenableBuilder(
+          valueListenable: width,
+          builder: (_, size, _) => Column(
+            children: [
+              for (final target in targets)
+                Morph(
+                  targets: [target],
+                  flightConfig: .custom(delegate),
+                  child: SizedBox(width: size, height: 40),
+                ),
+            ],
+          ),
+        );
+        observer.onPreparing = () => width.value = 120;
+        final statuses = <List<MorphTagStatus>>[];
+        observer.onPrepared = () {
+          statuses.add([for (final target in targets) target.status.value]);
+          width.value += 40;
+        };
+        await tester.pumpWidget(MaterialApp(navigatorKey: navigator, navigatorObservers: [observer], home: page()));
+        await tester.pumpAndSettle();
+        final from = ModalRoute.of(tester.element(find.byType(Morph).first))!;
+        final to = MaterialPageRoute<void>(builder: (_) => page());
+        navigator.currentState!.push(to);
+        await tester.pumpAndSettle();
+        final pushWidths = flights.map((f) => f.destination.bounds.width).toSet();
+        navigator.currentState!.pop();
+        await tester.pumpAndSettle();
+        expect(
+          [observer.starts, observer.pairs, statuses, pushWidths],
+          [
+            [(from, to, MorphMatchOperation.push), (to, from, MorphMatchOperation.pop)],
+            [(from, to), (to, from)],
+            [
+              for (var i = 0; i < 2; i++) [MorphTagStatus.flying, MorphTagStatus.flying],
+            ],
+            {120.0},
+          ],
+        );
+      },
+    );
+
+    testWidgets(
+      'when the first Morph mounts in the destination, it should have a layout and a settled decision in the callback',
+      (tester) async {
+        final observer = _PreparationObserver();
+        final navigator = GlobalKey<NavigatorState>();
+        final endpoint = GlobalKey();
+        final target = MorphTarget(tag: 'destination only');
+        final results = <(Size?, MorphTagStatus)>[];
+        observer.onPrepared = () => results.add((endpoint.currentContext?.size, target.status.value));
+        await tester.pumpWidget(
+          MaterialApp(navigatorKey: navigator, navigatorObservers: [observer], home: const SizedBox()),
+        );
+        navigator.currentState!.push<void>(
+          MaterialPageRoute(
+            builder: (_) => Center(
+              child: Morph(
+                targets: [target],
+                child: SizedBox.square(key: endpoint, dimension: 40),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(results, [(const Size.square(40), MorphTagStatus.unmatched)]);
+      },
+    );
+
+    for (final rejected in [true, false]) {
+      testWidgets(
+        'when ${rejected ? 'matching is rejected' : 'there are no endpoints'}, it should still report the route pair',
+        (tester) async {
+          final observer = _PreparationObserver();
+          final navigator = GlobalKey<NavigatorState>();
+          final target = MorphTarget(tag: 'photo', canMatch: (_) => false);
+          Widget page() =>
+              rejected ? Morph(targets: [target], child: const SizedBox.square(dimension: 50)) : const SizedBox();
+          await tester.pumpWidget(MaterialApp(navigatorKey: navigator, navigatorObservers: [observer], home: page()));
+          final to = MaterialPageRoute<void>(builder: (_) => page());
+          navigator.currentState!.push(to);
+          await tester.pumpAndSettle();
+          expect(
+            [observer.starts.map((start) => start.$2), observer.pairs.map((pair) => pair.$2)],
+            [
+              [to],
+              [to],
+            ],
+          );
+        },
+      );
+    }
+
+    testWidgets('when a same-page appearance changes after initial installation, it should emit no preparation', (
+      tester,
+    ) async {
+      final scenario = _MorphNavigationScenario();
+      await tester.pumpWidget(scenario.app);
+      await tester.pumpAndSettle();
+      scenario.appearances[scenario.a]!.value = [scenario.c];
+      await tester.pumpAndSettle();
+      expect([scenario.observer.starts, scenario.observer.pairs], [isEmpty, isEmpty]);
+    });
+
+    for (final reentrant in [false, true]) {
+      testWidgets(
+        'when a push ${reentrant ? 'starts in the callback' : 'supersedes pending preparation'}, it should report only eligible pairs',
+        (tester) async {
+          final observer = _PreparationObserver();
+          final navigator = GlobalKey<NavigatorState>();
+          const home = SizedBox(key: ValueKey('home'));
+          await tester.pumpWidget(MaterialApp(navigatorKey: navigator, navigatorObservers: [observer], home: home));
+          final a = ModalRoute.of(tester.element(find.byKey(home.key!)))!;
+          final b = MaterialPageRoute<void>(builder: (_) => const SizedBox());
+          final c = MaterialPageRoute<void>(builder: (_) => const SizedBox());
+          if (reentrant) {
+            observer.onPrepared = () {
+              observer.onPrepared = null;
+              navigator.currentState!.push(c);
+            };
+          }
+          navigator.currentState!.push(b);
+          if (!reentrant) navigator.currentState!.push(c);
+          await tester.pumpAndSettle();
+          expect(
+            [observer.starts.map((start) => (start.$1, start.$2)), observer.pairs],
+            [
+              [(a, b), (b, c)],
+              [if (reentrant) (a, b), (b, c)],
+            ],
+          );
+        },
+      );
+    }
+
+    testWidgets('when the top route is replaced or removed, it should synchronously identify each change', (
+      tester,
+    ) async {
+      final observer = _PreparationObserver();
+      final navigator = GlobalKey<NavigatorState>();
+      const home = SizedBox(key: ValueKey('home'));
+      await tester.pumpWidget(MaterialApp(navigatorKey: navigator, navigatorObservers: [observer], home: home));
+      final a = ModalRoute.of(tester.element(find.byKey(home.key!)))!;
+      final b = MaterialPageRoute<void>(builder: (_) => const SizedBox());
+      final c = MaterialPageRoute<void>(builder: (_) => const SizedBox());
+      final state = navigator.currentState!..push(b);
+      await tester.pumpAndSettle();
+      state
+        ..replace(oldRoute: b, newRoute: c)
+        ..removeRoute(c);
+      expect(observer.starts, [
+        (a, b, MorphMatchOperation.push),
+        (b, c, MorphMatchOperation.replace),
+        (c, a, MorphMatchOperation.remove),
+      ]);
+    });
+
+    testWidgets('when willPrepareFlights throws, it should report the error and finish preparing', (tester) async {
+      final error = StateError('page layout failed');
+      final scenario = _MorphNavigationScenario();
+      await tester.pumpWidget(scenario.app);
+      scenario.observer.onPreparing = () => throw error;
+      scenario.push(scenario.b);
+      final reported = tester.takeException();
+      await tester.pumpAndSettle();
+      expect((reported, scenario.observer.pairs.length), (error, 1));
+    });
+
     test('when no navigation has started, it should expose idle', () {
       expect(MorphTarget(tag: 'surface').status.value, MorphTagStatus.idle);
     });
@@ -270,6 +449,36 @@ void main() {
       expect(scenario.started, isEmpty);
     });
 
+    for (final remove in [false, true]) {
+      testWidgets(
+        'when a route is ${remove ? 'removed' : 'popped'} during an unmoved gesture, it should report the correct preparation callbacks',
+        (tester) async {
+          final scenario = _MorphNavigationScenario(duration: const Duration(milliseconds: 200));
+          await tester.pumpWidget(scenario.app);
+          scenario.push(scenario.b);
+          await tester.pumpAndSettle();
+          final route = scenario.observer.pairs.single.$2;
+          scenario.observer.starts.clear();
+          scenario.observer.pairs.clear();
+          final navigator = scenario.navigator.currentState!..didStartUserGesture();
+          if (remove) {
+            navigator.removeRoute(route);
+          } else {
+            navigator.pop();
+          }
+          navigator.didStopUserGesture();
+          await tester.pumpAndSettle();
+          expect(
+            [scenario.observer.starts.map((event) => event.$3), scenario.observer.pairs.length],
+            [
+              [if (remove) MorphMatchOperation.remove],
+              1,
+            ],
+          );
+        },
+      );
+    }
+
     testWidgets('when two observers are registered on one Navigator, it should diagnose the duplicate setup', (
       tester,
     ) async {
@@ -343,9 +552,10 @@ void main() {
       tester,
     ) async {
       final scenario = _MorphNavigationScenario();
+      final outer = _PreparationObserver();
       await tester.pumpWidget(
         MaterialApp(
-          navigatorObservers: [MorphNavigatorObserver()],
+          navigatorObservers: [outer],
           home: Navigator(
             key: scenario.navigator,
             observers: [scenario.observer],
@@ -356,7 +566,22 @@ void main() {
       await tester.pumpAndSettle();
       scenario.push(scenario.b);
       await tester.pumpAndSettle();
-      expect(scenario.started, ['A']);
+      expect(
+        [
+          scenario.started,
+          outer.starts.length,
+          outer.pairs.length,
+          scenario.observer.starts.length,
+          scenario.observer.pairs.length,
+        ],
+        [
+          ['A'],
+          0,
+          0,
+          1,
+          1,
+        ],
+      );
     });
 
     testWidgets('when an appearance mounts in a background route, it should preserve the foreground owner', (
@@ -552,12 +777,15 @@ void main() {
             scenario.navigator.currentState!.push<void>(CupertinoPageRoute(builder: (_) => scenario.page(scenario.b)));
             await tester.pumpAndSettle();
             scenario.started.clear();
+            scenario.observer.pairs.clear();
+            scenario.observer.starts.clear();
             final gesture = await tester.startGesture(const Offset(1, 350));
             await gesture.moveBy(const Offset(20, 0));
             await tester.pump();
             await gesture.moveBy(Offset(commit ? 300 : 80, 0));
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 60));
+            final previewNotifications = scenario.observer.pairs.length;
             await gesture.up();
             await tester.pumpAndSettle();
             final current = ModalRoute.of(tester.element(find.byKey(ValueKey('body-${commit ? 'A' : 'B'}'))))!;
@@ -565,12 +793,18 @@ void main() {
               [
                 scenario.target.status.value,
                 current.isCurrent,
+                previewNotifications,
+                scenario.observer.starts,
+                scenario.observer.pairs.map((pair) => pair.$2).toList(),
                 scenario.started,
                 tester.takeException(),
               ],
               [
                 if (commit) MorphTagStatus.completed else MorphTagStatus.cancelled,
                 true,
+                0,
+                isEmpty,
+                [if (commit) current],
                 ['B'],
                 null,
               ],
