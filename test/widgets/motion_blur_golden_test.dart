@@ -1,6 +1,6 @@
 import 'package:alchemist/alchemist.dart';
 // Alchemist's theme configuration uses Flutter's original Material type.
-// ignore: deprecated_member_use
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart' show ThemeData;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';

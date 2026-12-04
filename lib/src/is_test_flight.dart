@@ -14,4 +14,4 @@ final _lookup = TestFlightLookup(TestFlightHostApi().checkTestFlight);
 ///
 /// See the [TestFlight detection guide](https://github.com/Ventairy/oh_my_flutter/blob/main/doc/utilities/is_test_flight.md).
 Future<bool> get isTestFlight =>
-    !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS ? _lookup.value : Future.value(false);
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS ? _lookup.value : Future.syncValue(false);

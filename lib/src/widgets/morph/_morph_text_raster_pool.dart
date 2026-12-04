@@ -105,7 +105,7 @@ final class _MorphTextRasterPool {
       _entries[key] = entry;
       _hits += 1;
       return (
-        lease: Future<_MorphTextRasterPoolLease>.value(_lease(entry)),
+        lease: Future<_MorphTextRasterPoolLease>.syncValue(_lease(entry)),
         retry: null,
         cancelRetry: null,
       );

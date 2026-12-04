@@ -162,10 +162,10 @@ class _SnapListMotion extends ChangeNotifier {
   }
 
   Future<bool> navigate(int direction, {required SnapListIndexChangeSource source}) {
-    if (dragging || count == 0 || scroll == null || !scroll!.hasContentDimensions) return Future<bool>.value(false);
+    if (dragging || count == 0 || scroll == null || !scroll!.hasContentDimensions) return Future<bool>.syncValue(false);
     final destination = (index ?? 0) + (trailingCommitted && direction < 0 ? 0 : direction);
     if (destination < 0 || destination > count || (destination == count && revealExtent == 0)) {
-      return Future<bool>.value(false);
+      return Future<bool>.syncValue(false);
     }
     interrupt();
     final result = Completer<bool>();

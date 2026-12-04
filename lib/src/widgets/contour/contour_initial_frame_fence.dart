@@ -96,7 +96,7 @@ class ContourInitialFrameFence {
     _waitingCount++;
     final Future<bool> future;
     if (ready) {
-      future = Future<bool>.value(true);
+      future = Future<bool>.syncValue(true);
     } else {
       future = (_completion ??= Completer<bool>()).future;
       _scheduleFence();
