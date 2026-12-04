@@ -1,7 +1,4 @@
 import 'package:alchemist/alchemist.dart';
-// Alchemist's theme configuration uses Flutter's original Material type.
-// ignore: deprecated_member_use, migrate_design_widgets
-import 'package:flutter/material.dart' show ThemeData;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_flutter/oh_my_flutter.dart';
@@ -13,7 +10,7 @@ Future<void> main() async {
   // Alchemist's text-blocking capture bypasses the retained filter layers.
   await AlchemistConfig.runWithConfig(
     config: config.copyWith(
-      ciGoldensConfig: config.ciGoldensConfig.copyWith(obscureText: false, theme: ThemeData(fontFamily: 'Ahem')),
+      ciGoldensConfig: config.ciGoldensConfig.copyWith(obscureText: false, theme: .new(fontFamily: 'Ahem')),
     ),
     run: _testBlurFrames,
   );
