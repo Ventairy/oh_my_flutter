@@ -260,6 +260,16 @@ that point and afterward. The value follows the flight's curved progress, so
 The departing endpoint supplies the automatic configuration. A custom flight
 delegate defines its own interpolation and child transitions instead.
 
+## Tap controls while they move
+
+An enabled button can receive a tap at its moving position. When automatic
+content switches, taps start using the arriving button's action. Hidden
+appearances and snapshot descendants do not receive taps.
+
+If your custom flight or `childTransition` uses opacity to hide a control,
+wrap that control in `IgnorePointer` while it is invisible. Flutter opacity
+transitions keep their children hit-testable at zero opacity.
+
 ## Configure timing and ownership
 
 | Setting                        | Default and ownership                                                                                                                                                                         |

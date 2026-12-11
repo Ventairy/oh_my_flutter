@@ -1,3 +1,8 @@
+## 0.37.0
+
+- Check and request Apple’s tracking permission on iPhone and iPad with `AppTrackingTransparency`.
+- Tap live controls at their moving position during a Morph flight.
+
 ## 0.36.0
 
 - Coordinate custom page motion with shared elements before and after Morph measures them using `MorphNavigatorObserver.willPrepareFlights` and `didPrepareFlights`, including when no elements match.

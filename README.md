@@ -277,6 +277,10 @@ things such as suggest an initial phone-input country from the configured region
 on Android, iOS, macOS, and Windows. It returns null when unavailable, including
 on Linux and web.
 
+### App Tracking Transparency
+
+`AppTrackingTransparency` lets an iPhone or iPad app check and request permission to track activity across companies. It can do things such as show Apple’s permission prompt before enabling advertising measurement.
+
 ### TestFlight detection
 
 `isTestFlight` checks whether an iPhone or iPad app was installed through TestFlight.

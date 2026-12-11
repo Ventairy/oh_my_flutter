@@ -646,7 +646,9 @@ class _MorphState extends State<Morph> {
         flightScope: flightScope,
         resolver: null,
         child: hiddenByFlight
-            ? TickerMode(enabled: false, child: Opacity(opacity: 0, child: widget.child))
+            ? IgnorePointer(
+                child: TickerMode(enabled: false, child: Opacity(opacity: 0, child: widget.child)),
+              )
             : widget.child,
       );
     }

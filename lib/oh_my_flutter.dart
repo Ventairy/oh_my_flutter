@@ -7,6 +7,8 @@
 /// ```
 library;
 
+export 'src/app_tracking_transparency/app_tracking_transparency.dart' show AppTrackingTransparency;
+export 'src/app_tracking_transparency/app_tracking_transparency_status.dart' show AppTrackingTransparencyStatus;
 export 'src/async_queue.dart' show AsyncQueue;
 export 'src/country/country.dart' show Country;
 export 'src/debouncer.dart' show Debouncer;
