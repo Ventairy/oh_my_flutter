@@ -1,0 +1,1 @@
+../../../../lib/src/gen/app_tracking_transparency/apple/AppTrackingTransparency.g.swift

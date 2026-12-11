@@ -20,27 +20,23 @@ class _MorphOverlayState extends State<_MorphOverlay> {
   @override
   Widget build(BuildContext context) {
     return Positioned.fill(
-      child: IgnorePointer(
-        child: AnimatedBuilder(
-          animation: widget.coordinator,
-          builder: (context, child) {
-            return Stack(
-              clipBehavior: Clip.none,
-              children: [
-                for (final flight in widget.coordinator.flights) ...[
-                  for (final node in widget.coordinator.nodesFor(flight, above: false))
-                    _buildNode(context, node, flight),
-                  KeyedSubtree(
-                    key: ValueKey<Object>(flight.tag),
-                    child: flight.build(context),
-                  ),
-                  for (final node in widget.coordinator.nodesFor(flight, above: true))
-                    _buildNode(context, node, flight),
-                ],
+      child: AnimatedBuilder(
+        animation: widget.coordinator,
+        builder: (context, child) {
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              for (final flight in widget.coordinator.flights) ...[
+                for (final node in widget.coordinator.nodesFor(flight, above: false)) _buildNode(context, node, flight),
+                KeyedSubtree(
+                  key: ValueKey<Object>(flight.tag),
+                  child: flight.build(context),
+                ),
+                for (final node in widget.coordinator.nodesFor(flight, above: true)) _buildNode(context, node, flight),
               ],
-            );
-          },
-        ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -64,7 +60,7 @@ class _MorphOverlayState extends State<_MorphOverlay> {
           alignment: Alignment.topLeft,
           child: SizedBox.fromSize(
             size: node.owner._renderObject!.size,
-            child: ExcludeSemantics(child: child),
+            child: IgnorePointer(child: ExcludeSemantics(child: child)),
           ),
         ),
       ),

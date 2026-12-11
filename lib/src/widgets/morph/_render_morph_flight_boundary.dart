@@ -89,6 +89,13 @@ class _RenderMorphFlightBoundary extends RenderProxyBox {
   }
 
   @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (!_paintHandle.visible || _paintHandle.retirementRequested) return false;
+    if (_ancestorClipBounds?.contains(position) == false) return false;
+    return super.hitTest(result, position: position);
+  }
+
+  @override
   void paint(PaintingContext context, Offset offset) {
     if (_paintHandle.retirementRequested) {
       _handoffOpacityLayer.layer = null;

@@ -8,5 +8,8 @@ final class _MorphGroupSnapshotPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) => capture.snapshot.paint(canvas, Offset.zero);
 
   @override
+  bool hitTest(Offset position) => false;
+
+  @override
   bool shouldRepaint(_MorphGroupSnapshotPainter oldDelegate) => !identical(capture, oldDelegate.capture);
 }

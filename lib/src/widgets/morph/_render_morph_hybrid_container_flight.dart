@@ -147,7 +147,7 @@ class _RenderMorphHybridContainerFlight extends RenderBox with RenderObjectWithC
   }) {
     final rawChild = child;
     final progress = _animation.value;
-    if (rawChild == null || !_updateChildOffset(progress, _flightBounds)) {
+    if (rawChild == null || _plan.rawPropertiesAt(progress) == null || !_updateChildOffset(progress, _flightBounds)) {
       return false;
     }
     return result.addWithPaintOffset(

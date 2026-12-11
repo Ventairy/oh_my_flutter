@@ -477,13 +477,11 @@ class _MorphActiveFlight {
     if (retainedFlight != null) {
       return Positioned.fill(
         child: _buildFlightBoundary(
-          child: IgnorePointer(
-            child: ExcludeSemantics(
-              child: _MorphFlightScope(
-                coordinator: coordinator,
-                registeredCaptures: _registeredCaptures,
-                child: retainedFlight,
-              ),
+          child: ExcludeSemantics(
+            child: _MorphFlightScope(
+              coordinator: coordinator,
+              registeredCaptures: _registeredCaptures,
+              child: retainedFlight,
             ),
           ),
         ),
@@ -504,15 +502,13 @@ class _MorphActiveFlight {
           child: RepaintBoundary(
             child: _MorphFlightBoundary(
               paintHandle: _paintHandle,
-              child: IgnorePointer(
-                child: ExcludeSemantics(
-                  child: _MorphFlightScope(
-                    coordinator: coordinator,
-                    registeredCaptures: _registeredCaptures,
-                    child: renderFlight.delegate._buildErasedFlight(
-                      context,
-                      renderFlight.flight,
-                    ),
+              child: ExcludeSemantics(
+                child: _MorphFlightScope(
+                  coordinator: coordinator,
+                  registeredCaptures: _registeredCaptures,
+                  child: renderFlight.delegate._buildErasedFlight(
+                    context,
+                    renderFlight.flight,
                   ),
                 ),
               ),

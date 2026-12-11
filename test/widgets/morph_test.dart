@@ -1787,6 +1787,105 @@ class _DynamicReducedMotionRouteTestAppState extends State<_DynamicReducedMotion
 
 void main() {
   group('Morph', () {
+    for (final layout in ['directly', 'in a container', 'in a column']) {
+      testWidgets('when a button flies $layout, it should accept taps only at the moving position', (tester) async {
+        final target = MorphTarget(tag: 'flying-button');
+        final taps = <String>[];
+
+        Widget button(String label) {
+          final button = FilledButton(onPressed: () => taps.add(label), child: Text(label));
+          return switch (layout) {
+            'in a container' => Container(
+              decoration: const BoxDecoration(color: Colors.red),
+              child: button,
+            ),
+            'in a column' => Column(mainAxisSize: MainAxisSize.min, children: [button]),
+            _ => button,
+          };
+        }
+
+        await tester.pumpWidget(
+          _MorphTestApp(
+            source: Morph(
+              targets: [target],
+              child: button('Source'),
+            ),
+            destination: Morph(
+              targets: [target],
+              child: button('Destination'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final sourcePosition = tester.getCenter(find.text('Source'));
+        await tester.tap(find.byKey(const ValueKey('toggle')));
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 75));
+
+        await tester.tapAt(sourcePosition);
+        await tester.tapAt(tester.getCenter(find.descendant(of: _morphOverlay(), matching: find.byType(FilledButton))));
+
+        await tester.pump(const Duration(milliseconds: 150));
+        final flyingButton = find.descendant(of: _morphOverlay(), matching: find.byType(FilledButton));
+        final restingButton = find.descendant(of: find.byType(Morph), matching: find.byType(FilledButton));
+        await tester.tapAt(tester.getCenter(restingButton));
+        await tester.tapAt(tester.getCenter(flyingButton));
+
+        await tester.pumpAndSettle();
+        await tester.tap(restingButton);
+
+        expect(taps, ['Source', 'Destination', 'Destination']);
+      });
+    }
+
+    testWidgets('when a nested Morph flies separately, it should ignore taps on its hidden copy', (tester) async {
+      final parentTarget = MorphTarget(tag: 'flying-parent');
+      final childTarget = MorphTarget(tag: 'flying-nested-button');
+      const buttonKey = ValueKey('nested-button');
+      var taps = 0;
+
+      Widget endpoint(Alignment alignment) {
+        return Morph(
+          targets: [parentTarget],
+          child: SizedBox(
+            width: 280,
+            height: 100,
+            child: Stack(
+              alignment: alignment,
+              children: [
+                Morph(
+                  targets: [childTarget],
+                  child: GestureDetector(
+                    key: buttonKey,
+                    onTap: () => taps += 1,
+                    child: const ColoredBox(color: Colors.red, child: SizedBox.square(dimension: 40)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+
+      await tester.pumpWidget(
+        _MorphTestApp(source: endpoint(Alignment.centerLeft), destination: endpoint(Alignment.centerRight)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('toggle')));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 75));
+
+      final hiddenCopy = find.descendant(
+        of: find.descendant(of: _morphOverlay(), matching: find.byType(Morph)),
+        matching: find.byKey(buttonKey),
+      );
+      await tester.tapAt(tester.getCenter(hiddenCopy));
+
+      expect(taps, 0);
+    });
+
     testWidgets(
       'when no Morph supplies a duration, it should use 300 milliseconds',
       (tester) async {
