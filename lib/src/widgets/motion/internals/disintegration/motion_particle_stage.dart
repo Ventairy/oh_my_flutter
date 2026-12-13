@@ -3,7 +3,7 @@ part of '../../motion.dart';
 class _MotionParticleStage {
   new({required this.bounds, required int budget}) {
     final cellSize = math.max(
-      MotionEffectTransform.defaultParticleSize,
+      EffectTransform.defaultParticleSize,
       math.sqrt(bounds.width * bounds.height / budget),
     );
     columns = math.min((bounds.width / cellSize).ceil(), budget);

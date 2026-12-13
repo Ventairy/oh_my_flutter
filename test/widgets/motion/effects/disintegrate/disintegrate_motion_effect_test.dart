@@ -449,7 +449,7 @@ void main() {
   testWidgets('when an effect declares bounds, it should reserve those bounds for captured output', (tester) async {
     final harness = DisintegrateTestHarness(tester);
     await harness.mount(
-      effect: const ConfiguredDisintegrateEffect(declaredBounds: MotionEffectBounds(maximumScale: 3)),
+      effect: const ConfiguredDisintegrateEffect(declaredBounds: EffectBounds(maximumScale: 3)),
     );
     await harness.start();
     expect(tester.getSize(find.byKey(const ValueKey('motion_render_surface'))), const Size(360, 240));
@@ -511,7 +511,7 @@ class _HeldNativeBlur extends MotionEffect {
   final bool translate;
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform
       ..disintegrate(progress: progress == 0 ? initialProgress : 0.25, direction: Offset.zero)
       ..translate(x: translate ? 4 * progress : 0, y: 0)

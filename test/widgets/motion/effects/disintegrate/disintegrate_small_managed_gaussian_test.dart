@@ -118,7 +118,7 @@ class _SmallBlurPulse extends MotionEffect {
   final double sigma;
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform
       ..disintegrate(progress: 0.25, direction: const Offset(1, -0.6))
       ..blur(sigma);

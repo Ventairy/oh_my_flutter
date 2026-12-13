@@ -28,22 +28,23 @@ class _MotionDisintegrationSource {
     final size = boundary.size;
     final text = isText ? _findText(boundary) : null;
     text?._prepareDeferredAtlas();
-    if (text?._atlas != null && !text!._needsClipping && text._characterCenters != null) {
+    final atlas = text?._atlas;
+    if (text != null && atlas != null && !text._needsClipping && text._characterCenters != null) {
       final centers = text._characterCenters!;
       final fragments = <Rect>[];
       final regions = <Rect>[];
       for (var index = 0; index < centers.length ~/ 2; index++) {
-        final sprite = text._sprites[text._spriteIndexByCharacter[index]];
+        final sprite = atlas.sprites[text._spriteIndexByCharacter[index]];
         final region = Rect.fromLTRB(sprite.left, sprite.top, sprite.right, sprite.bottom);
         final origin = Offset(
-          centers[index * 2] - sprite.anchorX / text._devicePixelRatio,
-          centers[index * 2 + 1] - sprite.anchorY / text._devicePixelRatio,
+          centers[index * 2] - sprite.anchorX / text._layout.devicePixelRatio,
+          centers[index * 2 + 1] - sprite.anchorY / text._layout.devicePixelRatio,
         );
-        fragments.add(origin & (region.size / text._devicePixelRatio));
+        fragments.add(origin & (region.size / text._layout.devicePixelRatio));
         regions.add(region);
       }
       return _MotionDisintegrationSource(
-        image: text._atlas!.clone(),
+        image: atlas.image.clone(),
         outputBounds: _MotionDisintegrationBounds.calculate(
           size: size,
           fragments: fragments,

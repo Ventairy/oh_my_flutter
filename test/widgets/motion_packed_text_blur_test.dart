@@ -194,7 +194,7 @@ class _StaggeredReveal extends MotionEffect {
   final double rotation;
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform
       ..fade(0.3 + 0.7 * progress)
       ..rotate(rotation * (1 - progress))

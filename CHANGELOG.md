@@ -1,3 +1,13 @@
+## 0.38.0
+
+- Prevent duplicate actions with `AsyncLeadBuilder` and use its running state
+  to show progress while an action finishes.
+- Animate changing content with `Swap` or follow an external animation with
+  `Swap.driven`. Crossfade with blur, add scaling or define custom entrances
+  and exits.
+- **Breaking** Rename `MotionEffectTransform` to `EffectTransform` and
+  `MotionEffectBounds` to `EffectBounds` in custom effects.
+
 ## 0.37.0
 
 - Check and request Apple’s tracking permission on iPhone and iPad with `AppTrackingTransparency`.

@@ -95,7 +95,7 @@ class _MotionDisintegrationFrame {
     if (!usesNative || _disposed || _playingNatively) return;
     painter.updateOperations();
     final operations = painter.singleOperations;
-    if (usesNativeGaussian && !_supportsGaussianSigma(operations._operations![2].blurSigma)) {
+    if (usesNativeGaussian && !_supportsGaussianSigma(operations._afterBreakup.blurSigma)) {
       _failNative();
       onNativeFailure();
       return;
@@ -104,26 +104,31 @@ class _MotionDisintegrationFrame {
     final effect = application?.effect;
     final animation = application?.animation;
     if (animation is LinearTransitionProgress && _linearPlaybackStarted) return;
-    final nativeDuration = switch (animation) {
-      _MotionAnimation(:final _isRunning) when _isRunning => effect?.duration,
-      LinearTransitionProgress(:final duration, status: AnimationStatus.forward) => duration,
-      _ => null,
-    };
-    final playback =
-        !usesNativeGaussian &&
-            effect is DisintegrateMotionEffect &&
-            identical(effect.curve, Curves.linear) &&
-            effect.playback.isOnce &&
-            nativeDuration != null &&
-            tickersEnabled
-        ? _playNative(progress: animation!.value, duration: nativeDuration * (1 - animation.value))
-        : _submitFrame(operations);
+    final duration = tickersEnabled ? _nativePlaybackDuration(animation, effect) : null;
+    final playback = duration == null
+        ? _submitFrame(operations)
+        : _playNative(progress: animation!.value, duration: duration * (1 - animation.value));
     if (animation is LinearTransitionProgress && _playingNatively) _linearPlaybackStarted = true;
     unawaited(
       playback.then((_) {
         if (nativeFailed && !_disposed) onNativeFailure();
       }),
     );
+  }
+
+  // Only a single linear breakup can advance independently of Flutter.
+  Duration? _nativePlaybackDuration(Animation<double>? animation, MotionEffect? effect) {
+    if (usesNativeGaussian ||
+        effect is! DisintegrateMotionEffect ||
+        !identical(effect.curve, Curves.linear) ||
+        !effect.playback.isOnce) {
+      return null;
+    }
+    return switch (animation) {
+      _MotionAnimation(:final _isRunning) when _isRunning => effect.duration,
+      LinearTransitionProgress(:final duration, status: AnimationStatus.forward) => duration,
+      _ => null,
+    };
   }
 
   Future<void> waitUntilReady() async {
@@ -194,8 +199,8 @@ class _MotionDisintegrationFrame {
     );
   }
 
-  Future<void> _prepareNative(MotionEffectTransform operations) async {
-    if (!_supportsNativeDrawing || operations._operationCount != 3) return;
+  Future<void> _prepareNative(EffectTransform operations) async {
+    if (!_supportsNativeDrawing || !operations._hasSingleBreakup) return;
     try {
       if (defaultTargetPlatform == .iOS &&
           await channel.invokeMethod<bool>('prepareRenderer', const <String, Object?>{}) != true) {
@@ -212,7 +217,7 @@ class _MotionDisintegrationFrame {
         'scaleX': 1.0,
         'scaleY': 1.0,
         'maximumParticleCount': _MotionDisintegrationParameters.maximumParticleCount,
-        'minimumCellSize': MotionEffectTransform.defaultParticleSize * _pixelRatio,
+        'minimumCellSize': EffectTransform.defaultParticleSize * _pixelRatio,
         'seed': _MotionDisintegrationParameters.seed,
         'pointPadding': _MotionDisintegrationShaders.pointPadding,
         'geometryParameters': _MotionDisintegrationParameters.geometryParameters,
@@ -230,18 +235,18 @@ class _MotionDisintegrationFrame {
   bool _supportsGaussianSigma(double sigma) =>
       sigma.isFinite &&
       sigma >= 0 &&
-      sigma <= _MotionDisintegrationBounds._maximumNativeGaussianSigma &&
-      _MotionBlur.outset(sigma) <= _maximumBlurOutset;
+      sigma <= _MotionGaussianViewport.maximumSigma &&
+      _EffectBlur.outset(sigma) <= _maximumBlurOutset;
 
-  Future<bool> _prepareGaussian(Map<String, Object?> arguments, MotionEffectTransform operations) async {
+  Future<bool> _prepareGaussian(Map<String, Object?> arguments, EffectTransform operations) async {
     final isAndroid = defaultTargetPlatform == .android;
     final supportsShaderFilter = ui.ImageFilter.isShaderFilterSupported;
     final skiaGaussian = isAndroid && !supportsShaderFilter;
     if (!supportsShaderFilter && !skiaGaussian) return false;
     // The Metal kernel reserves at most eight pixels of sigma in the captured texture.
     if (!isAndroid && _maximumBlurOutset * _pixelRatio > 3 * 8) return false;
-    final sigma = operations._operations![2].blurSigma;
-    var viewport = _MotionDisintegrationBounds.nativeGaussianViewport(
+    final sigma = operations._afterBreakup.blurSigma;
+    var viewport = _MotionGaussianViewport.fit(
       outputSize: _sourceOutputBounds.size,
       capturePixelRatio: _pixelRatio,
       devicePixelRatio: _devicePixelRatio,
@@ -259,22 +264,8 @@ class _MotionDisintegrationFrame {
             _managedGaussianSupported ?? await (_managedGaussianQuery ??= _queryManagedGaussianSupport());
         // Null is an unanswered query. Only an explicit result can select a queue.
         if (_disposed || supportsManaged == null) return false;
-        if (supportsManaged && viewport.legacyAndroid && _devicePixelRatio == 2) {
-          // A managed texture adds a private readiness row to the small Skia viewport.
-          final textureHeight = viewport.height + _MotionDisintegrationBounds._nativeGaussianProbeRows;
-          if (textureHeight > _MotionDisintegrationBounds._maximumRasterDimension ||
-              viewport.width * textureHeight > _MotionDisintegrationBounds._maximumLegacyGaussianPixels) {
-            return false;
-          }
-          viewport = (
-            padding: viewport.padding,
-            width: viewport.width,
-            height: viewport.height,
-            legacyAndroid: false,
-            fullDensityAndroid: true,
-          );
-        }
-        if (supportsManaged != !viewport.legacyAndroid) return false;
+        viewport = viewport.forAndroidQueue(managed: supportsManaged, devicePixelRatio: _devicePixelRatio);
+        if (viewport == null) return false;
       }
       frame = Float64List(16)..setAll(0, _frameParameters);
       _encodeGaussian(frame, sigma, skiaGaussian: skiaGaussian);
@@ -283,28 +274,7 @@ class _MotionDisintegrationFrame {
       // The regular texture and Flutter filter remain available.
       return false;
     }
-    final androidReadinessProbe = isAndroid && !viewport.legacyAndroid;
-    final expectedWidth = androidReadinessProbe
-        ? math.max(viewport.width, _MotionTextureReadiness.androidProbeWidth)
-        : viewport.width;
-    final expectedHeight =
-        viewport.height + (androidReadinessProbe ? _MotionDisintegrationBounds._nativeGaussianProbeRows : 0);
-    final expectedProbe = androidReadinessProbe ? _MotionTextureReadiness.androidProbeWidth : null;
-    final expectedContentTop = androidReadinessProbe ? _MotionDisintegrationBounds._nativeGaussianProbeRows : null;
-    if (result
-        case {
-          'nativeGaussian': true,
-          'textureId': int _,
-          'handle': int _,
-          'textureWidth': final int textureWidth,
-          'textureHeight': final int textureHeight,
-        }
-        when textureWidth == expectedWidth &&
-            textureHeight == expectedHeight &&
-            (result['legacyGaussian'] == true) == viewport.legacyAndroid &&
-            (result['fullDensityGaussian'] == true) == viewport.fullDensityAndroid &&
-            result['probeWidth'] == expectedProbe &&
-            result['contentTop'] == expectedContentTop) {
+    if (viewport.matches(result)) {
       final outset = viewport.padding / _pixelRatio;
       _gaussianOutput = (
         bounds: Rect.fromLTWH(
@@ -313,7 +283,7 @@ class _MotionDisintegrationFrame {
           viewport.width / _pixelRatio,
           viewport.height / _pixelRatio,
         ),
-        textureSize: Size(textureWidth.toDouble(), textureHeight.toDouble()),
+        textureSize: Size(viewport.textureWidth.toDouble(), viewport.textureHeight.toDouble()),
         skiaGaussian: skiaGaussian,
       );
       _frameParameters = frame;
@@ -329,7 +299,7 @@ class _MotionDisintegrationFrame {
   Future<Map<String, Object?>?> _prepareTexture(
     Map<String, Object?> arguments,
     Float64List frame, {
-    ({int padding, int width, int height, bool legacyAndroid, bool fullDensityAndroid})? gaussianViewport,
+    _MotionGaussianViewport? gaussianViewport,
     bool skiaGaussian = false,
   }) {
     final padding = gaussianViewport?.padding ?? 0;
@@ -369,10 +339,10 @@ class _MotionDisintegrationFrame {
     }
   }
 
-  void _encodeFrame(MotionEffectTransform operations) {
-    final before = operations._operations![0];
-    final particles = operations._operations![1];
-    final after = operations._operations![2];
+  void _encodeFrame(EffectTransform operations) {
+    final before = operations._beforeBreakup;
+    final particles = operations._breakup;
+    final after = operations._afterBreakup;
     _frameParameters[0] = particles.progress;
     _frameParameters[1] = before.scale * before.cosine;
     _frameParameters[2] = before.scale * before.sine;
@@ -407,7 +377,7 @@ class _MotionDisintegrationFrame {
     _hasDispatchedFrame = true;
   }
 
-  Future<void> _submitFrame(MotionEffectTransform operations) async {
+  Future<void> _submitFrame(EffectTransform operations) async {
     if (_disposed || texture == null || nativeFailed || _playingNatively) return;
     _encodeFrame(operations);
     _frameChanged = true;

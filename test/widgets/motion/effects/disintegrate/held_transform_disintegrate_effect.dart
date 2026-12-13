@@ -5,7 +5,7 @@ class HeldTransformDisintegrateEffect extends MotionEffect {
   const new();
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform
       ..scale(0.5)
       ..translate(x: 20, y: 0)

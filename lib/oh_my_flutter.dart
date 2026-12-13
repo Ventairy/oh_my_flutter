@@ -44,6 +44,7 @@ export 'src/text_input_formatters/handle_text_input_formatter.dart' show HandleT
 export 'src/text_input_formatters/phone_number_text_input_formatter/phone_number_text_input_formatter.dart'
     show PhoneNumberTextInputFormatter, PhoneNumberTextInputFormatterResult;
 export 'src/whatsapp.dart' show Whatsapp;
+export 'src/widgets/async_lead_builder/async_lead_builder.dart' show AsyncLeadBuilder;
 export 'src/widgets/contour/contour.dart' show Contour, ContourController;
 export 'src/widgets/controlled_visibility/controlled_visibility.dart' show ControlledVisibility, VisibilityController;
 export 'src/widgets/countdown_builder/countdown_builder.dart' show CountdownBuilder;
@@ -86,13 +87,13 @@ export 'src/widgets/morph/morph_tag_status.dart' show MorphTagStatus;
 export 'src/widgets/motion/motion.dart'
     show
         DisintegrateMotionEffect,
+        EffectBounds,
+        EffectTransform,
         FadeInMotionEffect,
         FloatingMotionEffect,
         Motion,
         MotionController,
         MotionEffect,
-        MotionEffectBounds,
-        MotionEffectTransform,
         MotionPlayback,
         MotionRenderPresentation,
         MotionStartup,
@@ -124,3 +125,4 @@ export 'src/widgets/snap_list/snap_list.dart'
     show SnapList, SnapListController, SnapListTransientItem, SnapListTransitionBuilder, SnapListTransitionDetails;
 export 'src/widgets/snap_list/snap_list_alignment.dart' show SnapListAlignment;
 export 'src/widgets/snap_list/snap_list_index_change_source.dart' show SnapListIndexChangeSource;
+export 'src/widgets/swap/swap.dart' show BlurSwapEffect, ScaleBlurSwapEffect, Swap, SwapEffect;

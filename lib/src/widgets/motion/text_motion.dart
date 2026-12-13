@@ -153,7 +153,7 @@ class _TextMotionState extends State<TextMotion> {
       return widget.child;
     }
     final effects = widget.effect == null ? widget.effects! : [widget.effect!];
-    if (MotionEffectTransform._usesDisintegration(effects)) {
+    if (EffectRenderer._usesDisintegration(effects)) {
       return _MotionDisintegrationHost(
         effects: _adaptedEffects,
         controller: widget.controller,
@@ -179,25 +179,13 @@ class _TextMotionState extends State<TextMotion> {
   }
 
   List<_TextMotionEffect> _createAdaptedEffects() {
-    final effect = widget.effect;
-    if (effect != null) {
-      return <_TextMotionEffect>[
-        _TextMotionEffect(
-          effect: effect,
-          stagger: widget.stagger,
-          characterCount: _transition.animatedCharacterCount,
-        ),
-      ];
-    }
+    _TextMotionEffect adapt(MotionEffect effect) => _TextMotionEffect(
+      effect: effect,
+      stagger: widget.stagger,
+      characterCount: _transition.animatedCharacterCount,
+    );
 
-    return widget.effects!
-        .map(
-          (effect) => _TextMotionEffect(
-            effect: effect,
-            stagger: widget.stagger,
-            characterCount: _transition.animatedCharacterCount,
-          ),
-        )
-        .toList(growable: false);
+    if (widget.effect case final effect?) return [adapt(effect)];
+    return widget.effects!.map(adapt).toList(growable: false);
   }
 }

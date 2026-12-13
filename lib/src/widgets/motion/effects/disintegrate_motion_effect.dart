@@ -4,7 +4,7 @@ part of '../motion.dart';
 ///
 /// Use [direction] to make the pieces drift, or [Offset.zero] to keep them in
 /// place. Combine this effect with other effects or call
-/// [MotionEffectTransform.disintegrate] from a custom [MotionEffect].
+/// [EffectTransform.disintegrate] from a custom [MotionEffect].
 class DisintegrateMotionEffect extends MotionEffect {
   /// Creates a disintegration with optional directional movement.
   const new({
@@ -21,7 +21,7 @@ class DisintegrateMotionEffect extends MotionEffect {
   final Offset direction;
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform.disintegrate(progress: progress, direction: direction);
   }
 }

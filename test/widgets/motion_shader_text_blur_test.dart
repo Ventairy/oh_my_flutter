@@ -44,7 +44,7 @@ class _Reveal extends MotionEffect {
   const new({super.onEnd});
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform
       ..fade(.35 + .65 * progress)
       ..blur(4 * (1 - progress));

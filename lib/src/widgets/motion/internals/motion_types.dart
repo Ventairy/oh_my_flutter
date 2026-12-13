@@ -20,3 +20,21 @@ typedef _TextMotionSprite = ({
   double right,
   double top,
 });
+
+/// Only changes to these text properties or the graphemes require a new layout.
+typedef _TextMotionLayout = ({
+  TextStyle style,
+  StrutStyle? strutStyle,
+  TextAlign textAlign,
+  TextDirection textDirection,
+  Locale? locale,
+  bool softWrap,
+  TextOverflow overflow,
+  TextScaler textScaler,
+  int? maxLines,
+  TextWidthBasis textWidthBasis,
+  ui.TextHeightBehavior? textHeightBehavior,
+  ui.Hyphens hyphens,
+  TextBaseline baseline,
+  double devicePixelRatio,
+});

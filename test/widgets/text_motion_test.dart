@@ -1420,7 +1420,7 @@ class _ProbeMotionEffect extends MotionEffect {
   const new({required super.duration}) : super(playback: MotionPlayback.loop);
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform.translate(x: progress, y: 0);
   }
 }
@@ -1429,7 +1429,7 @@ class _BlurReveal extends MotionEffect {
   const new();
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform
       ..fade(progress)
       ..blur(4 * (1 - progress));
@@ -1440,7 +1440,7 @@ class _QuantizedGlyphReveal extends MotionEffect {
   const new();
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform
       ..fade(progress == 0 ? .001 : 1)
       ..blur(progress == 0 ? 4 : 0);

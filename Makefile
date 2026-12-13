@@ -99,6 +99,13 @@ test-shaders:
 test:
 	fvm flutter test
 
+.PHONY: test-async-lead-builder analyze-async-lead-builder
+test-async-lead-builder:
+	fvm flutter test --no-pub test/widgets/async_lead_builder_test.dart
+
+analyze-async-lead-builder:
+	fvm dart analyze --fatal-infos lib/src/widgets/async_lead_builder test/widgets/async_lead_builder_test.dart
+
 .PHONY: test-countdown-builder analyze-countdown-builder
 test-countdown-builder:
 	fvm flutter test --no-pub test/widgets/countdown_builder_test.dart
@@ -128,7 +135,11 @@ test-skeleton:
 
 .PHONY: test-motion
 test-motion:
-	fvm flutter test test/widgets/motion*_test.dart test/widgets/motion test/rendering/resting_paint_transform_test.dart
+	fvm flutter test test/widgets/motion*_test.dart test/widgets/motion test/widgets/effect*_test.dart test/widgets/text_motion_test.dart test/rendering/resting_paint_transform_test.dart
+
+.PHONY: test-swap
+test-swap:
+	fvm flutter test test/widgets/swap*_test.dart test/widgets/swap test/widgets/effect*_test.dart
 
 .PHONY: test-contour
 test-contour:

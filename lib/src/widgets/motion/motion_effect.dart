@@ -15,7 +15,7 @@ part of 'motion.dart';
 ///       : super(duration: Duration(milliseconds: 240));
 ///
 ///   @override
-///   void apply(double progress, MotionEffectTransform transform) {
+///   void apply(double progress, EffectTransform transform) {
 ///     transform.translate(x: 24 * (1 - progress), y: 0);
 ///   }
 /// }
@@ -77,7 +77,7 @@ abstract class MotionEffect {
   /// sampling.
   /// Declaring bounds does not restrict movement; Motion may preserve more
   /// visual space for the effect and its configured curve.
-  MotionEffectBounds? get bounds => null;
+  EffectBounds? get bounds => null;
 
   /// Applies this effect at curved [progress].
   ///
@@ -85,5 +85,5 @@ abstract class MotionEffect {
   /// and must not retain [transform]. Keep the number and order of
   /// disintegration calls, and their particle sizes, constant across progress.
   /// Delay an operation by keeping its progress at zero rather than omitting it.
-  void apply(double progress, MotionEffectTransform transform);
+  void apply(double progress, EffectTransform transform);
 }

@@ -17,13 +17,13 @@ class ConfiguredDisintegrateEffect extends MotionEffect {
   final double? progress;
   final Offset direction;
   final bool changeTopology;
-  final MotionEffectBounds? declaredBounds;
+  final EffectBounds? declaredBounds;
 
   @override
-  MotionEffectBounds? get bounds => declaredBounds;
+  EffectBounds? get bounds => declaredBounds;
 
   @override
-  void apply(double value, MotionEffectTransform transform) {
+  void apply(double value, EffectTransform transform) {
     transform.disintegrate(
       progress: progress ?? value,
       direction: direction,

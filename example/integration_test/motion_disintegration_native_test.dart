@@ -84,7 +84,7 @@ class _FixedDisintegration extends MotionEffect {
   final double translation;
 
   @override
-  void apply(double value, MotionEffectTransform transform) {
+  void apply(double value, EffectTransform transform) {
     transform
       ..translate(x: translation, y: translation)
       ..disintegrate(progress: progress, direction: Offset.zero);

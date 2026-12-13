@@ -10,6 +10,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../rendering/resting_paint_transform.dart';
+import '../effects/blur_resampling_budget.dart';
+import '../effects/resampled_effect_blur.dart';
 import '../transition_preparation/linear_transition_progress.dart';
 import '../transition_preparation/transition_preparation_scope.dart';
 import 'internals/disintegration/motion_particle_abi_stub.dart'
@@ -17,6 +19,14 @@ import 'internals/disintegration/motion_particle_abi_stub.dart'
 import 'internals/motion_platform_stub.dart' if (dart.library.io) 'dart:io' show Platform;
 import 'internals/motion_shader_preparation.dart';
 
+part '../effects/driven_effect.dart';
+part '../effects/effect_blur.dart';
+part '../effects/effect_bounds.dart';
+part '../effects/effect_geometry.dart';
+part '../effects/effect_renderer.dart';
+part '../effects/effect_transform.dart';
+part '../effects/motion_transition.dart';
+part '../effects/render_motion_transition.dart';
 part 'effects/disintegrate_motion_effect.dart';
 part 'effects/fade_in_motion_effect.dart';
 part 'effects/floating_motion_effect.dart';
@@ -27,50 +37,50 @@ part 'effects/rotate_motion_effect.dart';
 part 'effects/scale_in_motion_effect.dart';
 part 'effects/scale_out_motion_effect.dart';
 part 'effects/shake_motion_effect.dart';
-part 'internals/disintegration/motion_disintegration_table.dart';
-part 'internals/disintegration/motion_visual_operation_kind.dart';
-part 'internals/disintegration/motion_visual_operation.dart';
+part 'internals/disintegration/motion_disintegration_bounds.dart';
+part 'internals/disintegration/motion_disintegration_frame.dart';
 part 'internals/disintegration/motion_disintegration_host.dart';
-part 'internals/disintegration/motion_particle_stage.dart';
-part 'internals/disintegration/motion_particle_blurred_source.dart';
+part 'internals/disintegration/motion_disintegration_parameters.dart';
+part 'internals/disintegration/motion_disintegration_shaders.dart';
+part 'internals/disintegration/motion_disintegration_source.dart';
+part 'internals/disintegration/motion_disintegration_table.dart';
+part 'internals/disintegration/motion_gaussian_viewport.dart';
 part 'internals/disintegration/motion_particle_atlas.dart';
-part 'internals/disintegration/motion_particle_raster.dart';
+part 'internals/disintegration/motion_particle_blur.dart';
+part 'internals/disintegration/motion_particle_blurred_source.dart';
 part 'internals/disintegration/motion_particle_fragment.dart';
 part 'internals/disintegration/motion_particle_painter.dart';
-part 'internals/disintegration/motion_disintegration_frame.dart';
+part 'internals/disintegration/motion_particle_raster.dart';
+part 'internals/disintegration/motion_particle_stage.dart';
 part 'internals/disintegration/motion_texture_readiness.dart';
-part 'internals/disintegration/motion_disintegration_source.dart';
-part 'internals/disintegration/motion_disintegration_bounds.dart';
-part 'internals/disintegration/motion_disintegration_shaders.dart';
-part 'internals/disintegration/motion_disintegration_parameters.dart';
-part 'internals/motion_animation.dart';
-part 'internals/motion_animation_group.dart';
-part 'internals/motion_animation_host.dart';
-part 'internals/motion_blur.dart';
-part 'internals/motion_packed_fine_family.dart';
-part 'internals/motion_packed_text_blur.dart';
-part 'internals/motion_packed_text_shelf.dart';
-part 'internals/motion_shader_text_blur.dart';
-part 'internals/motion_vertex_glyph_batch.dart';
-part 'internals/motion_sparse_text_blur.dart';
-part 'internals/motion_particle_blur.dart';
-part 'internals/render_motion_particle_blur.dart';
+part 'internals/disintegration/motion_visual_operation.dart';
+part 'internals/disintegration/motion_visual_operation_kind.dart';
+part 'internals/disintegration/render_motion_particle_blur.dart';
 part 'internals/motion_debug_validator.dart';
-part 'internals/motion_render_effect.dart';
-part 'internals/motion_scheduler.dart';
-part 'internals/motion_transition.dart';
 part 'internals/motion_types.dart';
-part 'internals/optimized_text_motion.dart';
-part 'internals/render_motion_transition.dart';
-part 'internals/render_optimized_text_motion.dart';
-part 'internals/text_motion_effect.dart';
-part 'internals/text_motion_transition.dart';
+part 'internals/playback/motion_animation.dart';
+part 'internals/playback/motion_animation_group.dart';
+part 'internals/playback/motion_animation_host.dart';
+part 'internals/playback/motion_scheduler.dart';
+part 'internals/playback/motion_track.dart';
+part 'internals/playback/motion_track_status.dart';
+part 'internals/text/glyph_atlas.dart';
+part 'internals/text/glyph_atlas_painter.dart';
+part 'internals/text/glyph_timeline.dart';
+part 'internals/text/motion_packed_fine_family.dart';
+part 'internals/text/motion_packed_text_blur.dart';
+part 'internals/text/motion_packed_text_shelf.dart';
+part 'internals/text/motion_shader_text_blur.dart';
+part 'internals/text/motion_sparse_text_blur.dart';
+part 'internals/text/motion_vertex_glyph_batch.dart';
+part 'internals/text/optimized_text_motion.dart';
+part 'internals/text/render_optimized_text_motion.dart';
+part 'internals/text/text_motion_effect.dart';
+part 'internals/text/text_motion_transition.dart';
 part 'motion_controller.dart';
 part 'motion_effect.dart';
-part 'motion_effect_bounds.dart';
-part 'motion_effect_transform.dart';
-part 'motion_render_presentation.dart';
 part 'motion_playback.dart';
+part 'motion_render_presentation.dart';
 part 'motion_startup.dart';
 part 'text_motion.dart';
 
@@ -185,12 +195,18 @@ class Motion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (progress case final animation?) {
+      return EffectRenderer.build(
+        effect: effect!,
+        progress: animation,
+        child: child,
+      );
+    }
     final resolvedEffects = effect == null ? List<MotionEffect>.of(effects!) : <MotionEffect>[effect!];
-    if (MotionEffectTransform._usesDisintegration(resolvedEffects)) {
+    if (EffectRenderer._usesDisintegration(resolvedEffects)) {
       return _MotionDisintegrationHost(
-        key: ValueKey(progress != null),
+        key: const ValueKey(false),
         effects: resolvedEffects,
-        progress: progress,
         controller: controller,
         startup: startup,
         interactive: interactive,
@@ -198,18 +214,12 @@ class Motion extends StatelessWidget {
         child: child,
       );
     }
-    if (progress case final animation?) {
-      return _MotionTransition(applications: [(effect: effect!, animation: animation)], child: child);
-    }
     return _MotionAnimationHost(
       controller: controller,
       effects: resolvedEffects,
       startup: startup,
       interactive: interactive,
-      transitionBuilder: (applications) => _MotionTransition(
-        applications: applications,
-        child: child,
-      ),
+      transitionBuilder: (applications) => _MotionTransition(applications: applications, child: child),
     );
   }
 }

@@ -8,9 +8,9 @@ class PulseFadeMotionEffect extends MotionEffect {
   /// Creates a continuously breathing fade.
   const new({
     this.minOpacity = 0.5,
-    super.delay = Duration.zero,
+    super.delay,
     super.duration = const Duration(seconds: 2),
-    super.curve = Curves.linear,
+    super.curve,
     super.onStart,
   }) : assert(
          minOpacity >= 0 && minOpacity <= 1,
@@ -22,7 +22,7 @@ class PulseFadeMotionEffect extends MotionEffect {
   final double minOpacity;
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     final wave = (1 + math.cos(2 * math.pi * progress)) / 2;
     transform.fade(minOpacity + (1 - minOpacity) * wave);
   }

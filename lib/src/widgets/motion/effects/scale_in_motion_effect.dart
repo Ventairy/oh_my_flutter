@@ -7,10 +7,10 @@ class ScaleInMotionEffect extends MotionEffect {
   /// Creates an effect that scales from [scale] to `1.0`.
   const new({
     this.scale = 0,
-    super.delay = Duration.zero,
-    super.duration = const Duration(milliseconds: 300),
-    super.curve = Curves.linear,
-    super.playback = MotionPlayback.once,
+    super.delay,
+    super.duration,
+    super.curve,
+    super.playback,
     super.onStart,
     super.onEnd,
   }) : assert(
@@ -24,7 +24,7 @@ class ScaleInMotionEffect extends MotionEffect {
   final double scale;
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform.scale(scale + (1 - scale) * progress);
   }
 }

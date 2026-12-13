@@ -49,7 +49,7 @@ class _BlurredBreakup extends MotionEffect {
   final double? initialPose;
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     final pose = switch (progress) {
       0 => 0.0,
       < 0.5 => initialPose ?? 0.25,

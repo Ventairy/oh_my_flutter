@@ -5,7 +5,7 @@ class TwoBlurredBreakupsEffect extends MotionEffect {
   const new();
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform
       ..blur(3)
       ..disintegrate(progress: progress, direction: const Offset(1, 0))

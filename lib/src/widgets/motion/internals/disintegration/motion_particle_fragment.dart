@@ -1,5 +1,6 @@
 part of '../../motion.dart';
 
+/// Divides one captured region into reusable tiles for all breakup stages.
 class _MotionParticleFragment {
   new({
     required this.bounds,
@@ -18,6 +19,12 @@ class _MotionParticleFragment {
     }
     if (stageIndices.length == 1 && _prepareSingleStage(stageIndices.single, budget)) return;
 
+    _prepareSharedGrid(stageIndices, budget);
+  }
+
+  // Stages can split a region at different positions. Their combined grid
+  // must still fit this fragment's share of the total particle budget.
+  void _prepareSharedGrid(List<int> stageIndices, int budget) {
     var stageBudget = budget;
     while (true) {
       stages.clear();
@@ -75,7 +82,7 @@ class _MotionParticleFragment {
 
   final Rect bounds;
   final Rect sourceRegion;
-  final MotionEffectTransform operations;
+  final EffectTransform operations;
   final int firstParticle;
   final int firstOperation;
   final Offset _pivot;

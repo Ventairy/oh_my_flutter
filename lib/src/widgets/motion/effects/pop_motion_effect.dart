@@ -14,10 +14,10 @@ class PopMotionEffect extends MotionEffect {
   /// Creates a scale-and-fade entrance from [scale] to normal size.
   const new({
     this.scale = 0.75,
-    super.delay = Duration.zero,
-    super.duration = const Duration(milliseconds: 300),
-    super.curve = Curves.linear,
-    super.playback = MotionPlayback.once,
+    super.delay,
+    super.duration,
+    super.curve,
+    super.playback,
     super.onStart,
     super.onEnd,
   }) : assert(
@@ -32,7 +32,7 @@ class PopMotionEffect extends MotionEffect {
   final double scale;
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform
       ..scale(scale + (1 - scale) * progress)
       ..fade(progress);

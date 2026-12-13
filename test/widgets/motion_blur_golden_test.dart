@@ -94,7 +94,7 @@ class _Pulse extends MotionEffect {
   final bool particles;
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     if (particles) {
       transform.disintegrate(
         progress: progress * 0.45,

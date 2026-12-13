@@ -13,10 +13,10 @@ class RotateMotionEffect extends MotionEffect {
   /// Creates an effect that rotates from zero to [degrees].
   const new({
     required this.degrees,
-    super.delay = Duration.zero,
-    super.duration = const Duration(milliseconds: 300),
-    super.curve = Curves.linear,
-    super.playback = MotionPlayback.once,
+    super.delay,
+    super.duration,
+    super.curve,
+    super.playback,
     super.onStart,
     super.onEnd,
   }) : assert(
@@ -28,7 +28,7 @@ class RotateMotionEffect extends MotionEffect {
   final double degrees;
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform.rotate(degrees * progress);
   }
 }

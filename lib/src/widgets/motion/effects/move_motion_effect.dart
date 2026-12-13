@@ -10,10 +10,10 @@ class MoveMotionEffect extends MotionEffect {
   const new({
     required this.begin,
     required this.end,
-    super.delay = Duration.zero,
-    super.duration = const Duration(milliseconds: 300),
-    super.curve = Curves.linear,
-    super.playback = MotionPlayback.once,
+    super.delay,
+    super.duration,
+    super.curve,
+    super.playback,
     super.onStart,
     super.onEnd,
   });
@@ -25,7 +25,7 @@ class MoveMotionEffect extends MotionEffect {
   final Offset end;
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform.translate(
       x: begin.dx + (end.dx - begin.dx) * progress,
       y: begin.dy + (end.dy - begin.dy) * progress,

@@ -15,7 +15,7 @@ class ComposedDisintegrateEffect extends MotionEffect {
   final Offset direction;
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     if (scaleFirst) transform.scale(1 - 0.5 * progress);
     transform.disintegrate(progress: progress, direction: direction);
     if (secondStage) transform.disintegrate(progress: progress, direction: const Offset(1, 0));

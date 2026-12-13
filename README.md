@@ -90,6 +90,12 @@ to dismiss, navigate, or complete another gesture.
 See the [widget guides][widget-guides] for usage examples, available options,
 and constraints.
 
+### AsyncLeadBuilder
+
+`AsyncLeadBuilder` ignores repeated attempts to start an action while it runs.
+For example, it can disable a Save button and show “Saving…” until the
+request finishes.
+
 ### ControlledVisibility
 
 `ControlledVisibility` shows or hides a user-interface element on command. The
@@ -138,6 +144,12 @@ stay hidden while the transition runs.
 layout. It can do things such as make a card break into drifting pieces while
 shrinking, or gently shake an icon. Effects can run once, repeat, start
 automatically, or be controlled by the application.
+
+### Swap
+
+`Swap` animates the change from one widget to another. It can do things such
+as shrink a save icon and bring a loading indicator into focus in its place.
+You can also define how each widget enters and leaves.
 
 ### TextMotion
 

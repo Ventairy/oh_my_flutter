@@ -2442,7 +2442,7 @@ class _SharedMoveMotionEffect extends MotionEffect {
   const new();
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform
       ..fade(progress)
       ..translate(x: 20 * (1 - progress), y: 0);

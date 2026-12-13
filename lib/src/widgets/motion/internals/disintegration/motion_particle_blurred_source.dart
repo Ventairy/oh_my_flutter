@@ -13,7 +13,7 @@ class _MotionParticleBlurredSource {
   final _MotionParticleRaster _original;
   final _started = <int, _MotionParticleRaster?>{};
   final _loopPhases = <int, double>{};
-  final _blur = _MotionBlur();
+  final _blur = _EffectBlur();
   final _paint = Paint();
 
   void paint(Canvas canvas) {
@@ -37,7 +37,7 @@ class _MotionParticleBlurredSource {
     var sigma = 0.0;
     for (var index = 0; index < count; index += 2) {
       final transform = values[index];
-      sigma = _MotionBlur.combine(sigma * transform.scale.abs(), transform.blurSigma);
+      sigma = _EffectBlur.combine(sigma * transform.scale.abs(), transform.blurSigma);
       final stage = index + 1;
       if (stage >= count || values[stage].progress == 0) continue;
       if (!_started.containsKey(stage)) {
@@ -57,7 +57,7 @@ class _MotionParticleBlurredSource {
     final visible = raster.visibleBounds();
     if (visible == null) return null;
 
-    final bounds = visible.inflate(_MotionBlur.outset(sigma));
+    final bounds = visible.inflate(_EffectBlur.outset(sigma));
     final source = _original.fragment;
     final ratio = _MotionDisintegrationBounds.capturePixelRatio(
       sourceSize: bounds.size,

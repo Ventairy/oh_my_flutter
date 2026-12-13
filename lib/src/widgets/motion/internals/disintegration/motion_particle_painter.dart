@@ -13,7 +13,7 @@ class _MotionParticlePainter extends CustomPainter {
     this.paintOffset = Offset.zero,
   }) : _bounds = fragments,
        super(repaint: Listenable.merge(applications.map((application) => application.animation))) {
-    _operations = List.generate(fragments.length, (_) => MotionEffectTransform._());
+    _operations = List.generate(fragments.length, (_) => EffectTransform._());
     updateOperations();
   }
 
@@ -78,16 +78,16 @@ class _MotionParticlePainter extends CustomPainter {
   final bool blurFragments;
   final bool capturesBlurredSource;
   final _blurredSources = <_MotionParticleBlurredSource>[];
-  final _blur = _MotionBlur();
+  final _blur = _EffectBlur();
   final List<_MotionParticleFragment> _fragments = [];
-  late final List<MotionEffectTransform> _operations;
+  late final List<EffectTransform> _operations;
   late final Float32List transforms;
   late final Float32List sourceRects;
   late final Int32List colors;
   final _paint = Paint();
   final _filteredPaint = Paint();
 
-  MotionEffectTransform get singleOperations => _operations.single;
+  EffectTransform get singleOperations => _operations.single;
 
   void updateOperations() {
     for (var character = 0; character < _operations.length; character++) {
@@ -174,7 +174,7 @@ class _MotionParticlePainter extends CustomPainter {
       }
       final end = endFragment == _fragments.length ? colors.length : _fragments[endFragment].firstParticle;
       final paint = sigma > 0 ? (_filteredPaint..imageFilter = _blur.filter(sigma)) : _paint;
-      _MotionBlur.drawAtlasRange(
+      _EffectBlur.drawAtlasRange(
         canvas,
         _atlas!.image,
         transforms,

@@ -4,16 +4,16 @@ part of '../motion.dart';
 class FadeInMotionEffect extends MotionEffect {
   /// Creates a fade-in effect.
   const new({
-    super.delay = Duration.zero,
-    super.duration = const Duration(milliseconds: 300),
-    super.curve = Curves.linear,
-    super.playback = MotionPlayback.once,
+    super.delay,
+    super.duration,
+    super.curve,
+    super.playback,
     super.onStart,
     super.onEnd,
   });
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform.fade(progress);
   }
 }

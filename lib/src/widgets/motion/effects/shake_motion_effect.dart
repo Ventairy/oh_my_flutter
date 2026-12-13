@@ -13,10 +13,10 @@ class ShakeMotionEffect extends MotionEffect {
     required this.offset,
     this.count = 3,
     this.damping = 1,
-    super.delay = Duration.zero,
-    super.duration = const Duration(milliseconds: 300),
-    super.curve = Curves.linear,
-    super.playback = MotionPlayback.once,
+    super.delay,
+    super.duration,
+    super.curve,
+    super.playback,
     super.onStart,
     super.onEnd,
   }) : assert(count > 0, 'count must be positive.'),
@@ -46,17 +46,17 @@ class ShakeMotionEffect extends MotionEffect {
   final double damping;
 
   @override
-  MotionEffectBounds get bounds {
+  EffectBounds get bounds {
     final absoluteOffset = Offset(offset.dx.abs(), offset.dy.abs());
 
-    return MotionEffectBounds(
+    return EffectBounds(
       minimumOffset: -absoluteOffset,
       maximumOffset: absoluteOffset,
     );
   }
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     final displacement = math.sin(progress * math.pi * count) * (1 - damping * progress);
     transform.translate(
       x: offset.dx * displacement,

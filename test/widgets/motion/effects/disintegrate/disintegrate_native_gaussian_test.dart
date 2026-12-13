@@ -29,7 +29,7 @@ void main() {
     final gaussian = preparations.first;
     final stock = preparations.last;
     final initial = gaussian['frame']! as Float64List;
-    final ratio = (stock['minimumCellSize']! as double) / MotionEffectTransform.defaultParticleSize;
+    final ratio = (stock['minimumCellSize']! as double) / EffectTransform.defaultParticleSize;
     final fittedSigma = supportsGaussian ? 2 * (1 - 0.0034 * 2 + 0.0000034 * 2 * 2) : 2.0;
 
     expect(
@@ -111,7 +111,7 @@ void main() {
     final textureFinder = find.byType(Texture);
     final texture = tester.widget<Texture>(textureFinder);
     final size = tester.getSize(textureFinder);
-    final ratio = (arguments['minimumCellSize']! as double) / MotionEffectTransform.defaultParticleSize;
+    final ratio = (arguments['minimumCellSize']! as double) / EffectTransform.defaultParticleSize;
 
     expect(
       [
@@ -223,7 +223,7 @@ class _LargeParticleBlur extends MotionEffect {
   const new();
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform
       ..disintegrate(progress: 0.25, direction: const Offset(1, -0.6))
       ..blur(2 + 2 * progress);

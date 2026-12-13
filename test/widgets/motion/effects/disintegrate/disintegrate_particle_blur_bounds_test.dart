@@ -110,7 +110,7 @@ class _ParticleBlur extends MotionEffect {
   const new();
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform
       ..disintegrate(progress: 0, direction: Offset.zero)
       ..blur(12);
@@ -121,7 +121,7 @@ class _BlurBeforeBreakup extends MotionEffect {
   const new();
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform
       ..blur(4 + 0.5 * progress)
       ..disintegrate(progress: (progress - 0.12) / 0.88, direction: const Offset(1, -0.6));

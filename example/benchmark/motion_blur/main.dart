@@ -453,7 +453,7 @@ class _ProfileEffect extends MotionEffect {
   final String scenario;
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     if (scenario == 'blurred-source') {
       transform
         ..blur(sigma)

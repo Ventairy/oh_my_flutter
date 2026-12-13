@@ -86,10 +86,10 @@ class _BriefRotationEffect extends MotionEffect {
   const new();
 
   @override
-  MotionEffectBounds get bounds => const MotionEffectBounds(maximumRotationDegrees: 90);
+  EffectBounds get bounds => const EffectBounds(maximumRotationDegrees: 90);
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     if (progress > 0.2 && progress < 0.202) {
       transform.rotate(90);
     }

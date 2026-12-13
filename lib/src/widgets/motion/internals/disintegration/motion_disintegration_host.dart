@@ -9,6 +9,7 @@ class _MotionDisintegrationHost extends StatefulWidget {
     required this.presentation,
     required this.child,
     this.progress,
+    this.hideUntilStarted = false,
     this.stagger = Duration.zero,
     this.characterCount = 0,
     super.key,
@@ -21,6 +22,7 @@ class _MotionDisintegrationHost extends StatefulWidget {
   final MotionRenderPresentation presentation;
   final Widget child;
   final Animation<double>? progress;
+  final bool hideUntilStarted;
   final Duration stagger;
   final int characterCount;
 
@@ -32,7 +34,7 @@ class _MotionDisintegrationHostState extends State<_MotionDisintegrationHost> wi
   static int _nextInstance = 0;
   final int _instance = ++_nextInstance;
   final GlobalKey _captureKey = GlobalKey();
-  final _sourceTransform = MotionEffectTransform._();
+  final _sourceTransform = EffectTransform._();
   List<_MotionApplication> _applications = [];
   _MotionDisintegrationFrame? _frame;
   bool _sourceReplaced = false;
@@ -64,30 +66,31 @@ class _MotionDisintegrationHostState extends State<_MotionDisintegrationHost> wi
 
   void _updateBlurOutset() {
     var sigma = 0.0;
-    var earlierEffectCanBlur = false;
     _capturesBlurredSource = false;
-    final sample = MotionEffectTransform._();
     for (final effect in widget.effects) {
       final source = effect is _TextMotionEffect ? effect.effect : effect;
-      final bounds = _MotionRenderEffect._sampleBounds(source, isLinear: identical(source.curve, Curves.linear));
-      if (sigma > 0 || bounds.maximumBlurSigma > 0) {
-        for (var index = 0; index <= _MotionRenderEffect._boundsSampleCount; index++) {
-          sample._reset();
-          source.apply(source.curve.transform(index / _MotionRenderEffect._boundsSampleCount), sample);
-          if (!sample._hasDisintegration) break;
-          // An off-sample declared peak can also be conditional on progress.
-          if (earlierEffectCanBlur ||
-              (source.bounds?.maximumBlurSigma ?? 0) > 0 ||
-              sample._operations!.take(sample._operationCount).any((operation) => operation.callsBlur)) {
-            _capturesBlurredSource = true;
-            break;
-          }
-        }
+      final bounds = _EffectGeometry.sample(source);
+      if (!_capturesBlurredSource && (sigma > 0 || bounds.maximumBlurSigma > 0)) {
+        _capturesBlurredSource = _breaksUpBlurredContent(source, alreadyBlurred: sigma > 0);
       }
-      earlierEffectCanBlur = earlierEffectCanBlur || bounds.maximumBlurSigma > 0;
-      sigma = _MotionBlur.combine(sigma * math.max(1, bounds.maximumScale), bounds.maximumBlurSigma);
+      sigma = _EffectBlur.combine(sigma * math.max(1, bounds.maximumScale), bounds.maximumBlurSigma);
     }
-    _maximumBlurOutset = _MotionBlur.outset(sigma);
+    _maximumBlurOutset = _EffectBlur.outset(sigma);
+  }
+
+  // Blur before breakup belongs to the captured pixels. Blur after breakup
+  // can be applied to the moving particles as a group.
+  bool _breaksUpBlurredContent(MotionEffect effect, {required bool alreadyBlurred}) {
+    final sample = EffectTransform._();
+    for (var index = 0; index <= _EffectGeometry.sampleCount; index++) {
+      sample._reset();
+      effect.apply(effect.curve.transform(index / _EffectGeometry.sampleCount), sample);
+      if (!sample._hasDisintegration) return false;
+      if (alreadyBlurred || sample._hasBlurBeforeBreakup) return true;
+      // A declared peak may fall between samples.
+      if (index == 0 && (effect.bounds?.maximumBlurSigma ?? 0) > 0) return true;
+    }
+    return false;
   }
 
   void _listen(List<_MotionApplication> applications) {
@@ -120,10 +123,7 @@ class _MotionDisintegrationHostState extends State<_MotionDisintegrationHost> wi
   }
 
   void _updateSourceTransform() {
-    _sourceTransform._reset();
-    for (final application in _applications) {
-      application.effect.apply(application.animation.value, _sourceTransform);
-    }
+    _sourceTransform._apply(_applications);
     _sourceTransform._finishOperations();
   }
 
@@ -162,9 +162,7 @@ class _MotionDisintegrationHostState extends State<_MotionDisintegrationHost> wi
       _sourceReplaced = true;
       _rebuild();
     }
-    if (widget.progress == null &&
-        !running &&
-        _applications.every((application) => application.animation.status == .completed)) {
+    if (!running && _applications.every((application) => application.animation.status == .completed)) {
       _updateSourceTransform();
       if (_fullyDisintegrated) {
         _releaseFrame(outputRemoved: true);
@@ -314,6 +312,7 @@ class _MotionDisintegrationHostState extends State<_MotionDisintegrationHost> wi
     _updateSourceTransform();
     final frame = _frame;
     return Stack(
+      alignment: Alignment.topLeft,
       clipBehavior: .none,
       fit: .passthrough,
       children: [
@@ -379,15 +378,25 @@ class _MotionDisintegrationHostState extends State<_MotionDisintegrationHost> wi
             previewScale: math.sqrt(matrix.storage[0] * matrix.storage[0] + matrix.storage[1] * matrix.storage[1]),
           )
         : child;
+    final preparingEntrance = widget.hideUntilStarted && !_sourceReplaced;
+    if (hidden) opacity = 0;
+    if (preparingEntrance) opacity = 1;
     final source = Transform(
       alignment: Alignment.center,
       transform: matrix,
       child: Opacity(
         alwaysIncludeSemantics: true,
-        opacity: hidden ? 0 : opacity,
+        opacity: opacity,
         child: RepaintBoundary(key: _captureKey, child: preview),
       ),
     );
+    // Keep the source paintable for capture without revealing the entrance.
+    if (preparingEntrance) {
+      return ColorFiltered(
+        colorFilter: const ColorFilter.mode(Color(0x00000000), BlendMode.src),
+        child: source,
+      );
+    }
     // An overlay's live source stays sharp once the captured particles take over.
     if (widget.characterCount != 0 || !previewHasBlur) return source;
     return _MotionParticleBlur(applications: _applications, preview: true, child: source);

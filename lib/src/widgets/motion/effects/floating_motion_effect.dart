@@ -11,9 +11,9 @@ class FloatingMotionEffect extends MotionEffect {
   /// Creates a balanced vertical floating effect.
   const new({
     this.distance = 8,
-    super.delay = Duration.zero,
+    super.delay,
     super.duration = const Duration(milliseconds: 2400),
-    super.curve = Curves.linear,
+    super.curve,
     super.onStart,
   }) : assert(
          distance > 0 && distance < double.infinity,
@@ -25,7 +25,7 @@ class FloatingMotionEffect extends MotionEffect {
   final double distance;
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform.translate(x: 0, y: _translationFor(progress));
   }
 

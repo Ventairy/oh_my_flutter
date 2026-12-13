@@ -216,7 +216,7 @@ class SlideInMotionEffect extends MotionEffect {
     : super(duration: const Duration(milliseconds: 240));
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform.translate(x: 24 * (1 - progress), y: 0);
   }
 }
@@ -227,7 +227,7 @@ One-shot effects use the enclosing Motion's startup behavior; use a
 render equivalent states at progress 0 and 1 so their cycles remain seamless.
 
 `apply` is called during both effect setup and visible playback. Keep it
-deterministic, synchronous, and free of side effects. `MotionEffectTransform`
+deterministic, synchronous, and free of side effects. `EffectTransform`
 supports opacity, translation, uniform scale, rotation in degrees, and blur.
 
 ### Bring content into focus
@@ -248,7 +248,7 @@ class FocusReveal extends MotionEffect {
   const FocusReveal() : super(duration: const Duration(milliseconds: 240));
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     final t = progress.clamp(0.0, 1.0);
     transform
       ..fade(t)
@@ -269,7 +269,7 @@ class SoftDisintegration extends MotionEffect {
   const SoftDisintegration() : super(duration: const Duration(milliseconds: 360));
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     final t = progress.clamp(0.0, 1.0);
     transform
       ..disintegrate(progress: t, direction: const Offset(1, -0.5))
@@ -316,16 +316,16 @@ class JitterMotionEffect extends MotionEffect {
   final Offset offset;
 
   @override
-  MotionEffectBounds get bounds {
+  EffectBounds get bounds {
     final extent = Offset(offset.dx.abs(), offset.dy.abs());
-    return MotionEffectBounds(
+    return EffectBounds(
       minimumOffset: -extent,
       maximumOffset: extent,
     );
   }
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     final displacement = math.sin(progress * math.pi * 12);
     transform.translate(
       x: offset.dx * displacement,
@@ -339,8 +339,8 @@ For a brief scale pulse that may grow to `1.4`, declare a scale-only bound:
 
 ```dart
 @override
-MotionEffectBounds get bounds =>
-    const MotionEffectBounds(maximumScale: 1.4);
+EffectBounds get bounds =>
+    const EffectBounds(maximumScale: 1.4);
 ```
 
 The offset fields default to zero and `maximumScale` defaults to one.
@@ -353,8 +353,8 @@ For a brief rotation that samples may miss, declare its largest absolute angle:
 
 ```dart
 @override
-MotionEffectBounds get bounds =>
-    const MotionEffectBounds(maximumRotationDegrees: 90);
+EffectBounds get bounds =>
+    const EffectBounds(maximumRotationDegrees: 90);
 ```
 
 `maximumRotationDegrees` reserves room for the child to turn around its center.
@@ -395,7 +395,7 @@ class ShrinkingDisintegrateMotionEffect extends MotionEffect {
   });
 
   @override
-  void apply(double progress, MotionEffectTransform transform) {
+  void apply(double progress, EffectTransform transform) {
     transform.disintegrate(
       progress: progress,
       direction: const Offset(0, -1),
