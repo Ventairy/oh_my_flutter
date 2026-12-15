@@ -214,10 +214,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.ios-native == 'true'
     name: iOS (${{ matrix.check }})
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 25
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     strategy:
       fail-fast: false
       matrix:
@@ -274,10 +272,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.macos-native == 'true'
     name: macOS native and platform tests
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 20
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -378,10 +374,8 @@ jobs:
     name: Apple and Windows binding generation
     needs: changes
     if: needs.changes.outputs.macos-generation == 'true'
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
