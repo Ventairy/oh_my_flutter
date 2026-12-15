@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_flutter/oh_my_flutter.dart';
 
+part '_fake_device_camera.dart';
 part '_fake_device_display.dart';
 part '_fake_device_location.dart';
 part '_fake_device_sim.dart';
@@ -10,6 +11,13 @@ part '_fake_device_accelerometer.dart';
 
 void main() {
   group('Device', () {
+    test('when created with defaults, it should provide camera access', () {
+      expect(const Device().camera, isA<DeviceCamera>());
+    });
+    test('when a camera is supplied, it should retain the substitution', () {
+      const camera = _FakeDeviceCamera();
+      expect(const Device(camera: camera).camera, same(camera));
+    });
     test('when created with defaults, it should provide accelerometer access', () {
       expect(const Device().accelerometer, isA<DeviceAccelerometer>());
     });

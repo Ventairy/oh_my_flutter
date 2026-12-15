@@ -5,6 +5,7 @@ import dev.ventairy.oh_my_flutter.device_accelerometer.DeviceAccelerometerSample
 import dev.ventairy.oh_my_flutter.device_accelerometer.DeviceAccelerometerPigeonMethodCodec
 import io.flutter.plugin.common.EventChannel
 
+import dev.ventairy.oh_my_flutter.device_camera.DeviceCameraHostApi
 import dev.ventairy.oh_my_flutter.device_display.DeviceDisplayHostApi
 import dev.ventairy.oh_my_flutter.device_sim.DeviceSimHostApi
 import dev.ventairy.oh_my_flutter.device_locale.DeviceLocaleHostApi
@@ -22,6 +23,7 @@ class OhMyFlutterPlugin :
 
     private var activityBinding: ActivityPluginBinding? = null
     private var deviceAccelerometerHandler: DeviceAccelerometerHandler? = null
+    private var deviceCameraHandler: DeviceCameraHandler? = null
     private var deviceDisplayHandler: DeviceDisplayHandler? = null
     private var deviceLocationHandler: DeviceLocationHandler? = null
     private var nativeSelectableTextMenuHandler: NativeSelectableTextMenuHandler? = null
@@ -34,6 +36,8 @@ class OhMyFlutterPlugin :
         DeviceAccelerometerSamplesStreamHandler.register(binding.binaryMessenger, accelerometerHandler)
         DeviceSimHostApi.setUp(binding.binaryMessenger, DeviceSimHandler(binding.applicationContext))
         DeviceLocaleHostApi.setUp(binding.binaryMessenger, DeviceLocaleHandler(binding.applicationContext))
+        deviceCameraHandler = DeviceCameraHandler(binding.applicationContext)
+        DeviceCameraHostApi.setUp(binding.binaryMessenger, deviceCameraHandler)
         val displayHandler = DeviceDisplayHandler()
         val locationHandler = DeviceLocationHandler(binding.applicationContext)
         deviceDisplayHandler = displayHandler
@@ -49,6 +53,7 @@ class OhMyFlutterPlugin :
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         activityBinding = binding
         deviceDisplayHandler?.attachActivity(binding.activity)
+        deviceCameraHandler?.activity = binding.activity
         deviceLocationHandler?.attachActivity(binding.activity)
         nativeSelectableTextMenuHandler?.attachActivity(binding.activity)
         binding.addRequestPermissionsResultListener(this)
@@ -58,6 +63,7 @@ class OhMyFlutterPlugin :
         activityBinding?.removeRequestPermissionsResultListener(this)
         activityBinding = null
         deviceDisplayHandler?.detachActivity()
+        deviceCameraHandler?.activity = null
         deviceLocationHandler?.detachActivityForConfigChanges()
         nativeSelectableTextMenuHandler?.detachActivity()
     }
@@ -70,6 +76,7 @@ class OhMyFlutterPlugin :
         activityBinding?.removeRequestPermissionsResultListener(this)
         activityBinding = null
         deviceDisplayHandler?.detachActivity()
+        deviceCameraHandler?.detachActivity()
         deviceLocationHandler?.detachActivity()
         nativeSelectableTextMenuHandler?.detachActivity()
     }
@@ -79,6 +86,7 @@ class OhMyFlutterPlugin :
         permissions: Array<out String>,
         grantResults: IntArray,
     ): Boolean {
+        if (deviceCameraHandler?.onRequestPermissionsResult(requestCode, permissions, grantResults) == true) return true
         return deviceLocationHandler?.onRequestPermissionsResult(
             requestCode,
             permissions,
@@ -96,6 +104,9 @@ class OhMyFlutterPlugin :
         activityBinding = null
         deviceDisplayHandler?.detachActivity()
         deviceDisplayHandler = null
+        deviceCameraHandler?.detachActivity()
+        deviceCameraHandler = null
+        DeviceCameraHostApi.setUp(binding.binaryMessenger, null)
         deviceLocationHandler?.dispose()
         deviceLocationHandler = null
         DeviceSimHostApi.setUp(binding.binaryMessenger, null)

@@ -39,6 +39,7 @@ public final class OhMyFlutterPlugin: NSObject, FlutterPlugin {
       deviceDisplayHandler: deviceDisplayHandler,
       nativeSelectableTextMenuHandler: handler
     )
+    DeviceCameraHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: IOSDeviceCameraHandler())
     DeviceDisplayHostApiSetup.setUp(
       binaryMessenger: binaryMessenger,
       api: deviceDisplayHandler
@@ -71,6 +72,7 @@ public final class OhMyFlutterPlugin: NSObject, FlutterPlugin {
     DeviceAccelerometerHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)
     FlutterEventChannel(name: "dev.flutter.pigeon.oh_my_flutter.DeviceAccelerometerEventApi.deviceAccelerometerSamples", binaryMessenger: binaryMessenger, codec: deviceAccelerometerPigeonMethodCodec).setStreamHandler(nil)
     DeviceLocaleHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)
+    DeviceCameraHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)
     DeviceDisplayHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)
     NativeSelectableTextMenuHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)
     nativeSelectableTextMenuHandler.dispose()

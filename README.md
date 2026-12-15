@@ -269,6 +269,12 @@ and iOS. It can do things such as supply timed acceleration readings for a
 tilt-responsive interface, with a configurable update interval. Use it directly
 or through `Device().accelerometer`.
 
+#### Camera
+
+`DeviceCamera` opens the system camera on Android and iOS. It can do things
+such as take a profile picture and return the photo for a preview. Use it
+directly or through `Device().camera` to check permission or open app settings.
+
 #### Display
 
 `DeviceDisplay` reads information about the physical screen. It can report the
@@ -308,6 +314,11 @@ It can help you do things such as show a feedback button to beta testers.
 
 Runs tasks one at a time in the order you submit them. It can do things such
 as finish saving a record before a later request deletes it.
+
+### ImagePrefetcher
+
+Prepare images before they appear. For example, a gallery can keep the next
+photo ready to display and download later photos one at a time as you swipe.
 
 ### Debouncer
 

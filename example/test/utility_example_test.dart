@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_flutter_example/examples/controlled_visibility_example.dart';
 import 'package:oh_my_flutter_example/examples/device_accelerometer_example.dart';
+import 'package:oh_my_flutter_example/examples/device_camera_example.dart';
 import 'package:oh_my_flutter_example/examples/device_display_example.dart';
 import 'package:oh_my_flutter_example/examples/device_location_example.dart';
 import 'package:oh_my_flutter_example/examples/marquee_example.dart';
@@ -30,6 +31,7 @@ void main() {
       (
         tester.takeException(),
         find.byType(DeviceAccelerometerExample).evaluate().length,
+        find.byType(DeviceCameraExample).evaluate().length,
         find.byType(DeviceDisplayExample).evaluate().length,
         find.byType(DeviceLocationExample).evaluate().length,
         find.byType(RelativeTimeExample).evaluate().length,
@@ -43,7 +45,7 @@ void main() {
         find.byType(SequenceExample).evaluate().length,
         find.byType(RouteSettledExample).evaluate().length,
       ),
-      (null, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+      (null, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
     );
   });
 }

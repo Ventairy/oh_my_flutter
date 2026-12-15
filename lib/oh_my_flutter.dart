@@ -7,6 +7,8 @@
 /// ```
 library;
 
+export 'package:image_picker/image_picker.dart' show XFile;
+
 export 'src/app_tracking_transparency/app_tracking_transparency.dart' show AppTrackingTransparency;
 export 'src/app_tracking_transparency/app_tracking_transparency_status.dart' show AppTrackingTransparencyStatus;
 export 'src/async_queue.dart' show AsyncQueue;
@@ -15,6 +17,9 @@ export 'src/debouncer.dart' show Debouncer;
 export 'src/device/device.dart' show Device;
 export 'src/device/device_accelerometer/device_accelerometer.dart' show DeviceAccelerometer;
 export 'src/device/device_accelerometer/device_accelerometer_sample.dart' show DeviceAccelerometerSample;
+export 'src/device/device_camera/device_camera.dart' show DeviceCamera;
+export 'src/device/device_camera/device_camera_facing.dart' show DeviceCameraFacing;
+export 'src/device/device_camera/device_camera_permission_status.dart' show DeviceCameraPermissionStatus;
 export 'src/device/device_display/device_display.dart' show DeviceDisplay;
 export 'src/device/device_locale/device_locale.dart' show DeviceLocale;
 export 'src/device/device_location/device_location.dart' show DeviceLocation;
@@ -27,6 +32,8 @@ export 'src/email.dart' show Email;
 export 'src/exceptions/debouncer_canceled_exception.dart' show DebouncerCanceledException;
 export 'src/exceptions/device_accelerometer_exception.dart' show DeviceAccelerometerException;
 export 'src/exceptions/device_accelerometer_exception_reason.dart' show DeviceAccelerometerExceptionReason;
+export 'src/exceptions/device_camera_exception.dart' show DeviceCameraException;
+export 'src/exceptions/device_camera_exception_reason.dart' show DeviceCameraExceptionReason;
 export 'src/exceptions/device_location_exception.dart' show DeviceLocationException;
 export 'src/exceptions/device_location_exception_reason.dart' show DeviceLocationExceptionReason;
 export 'src/exceptions/offline_connection_dio_exception.dart' show OfflineConnectionDioException;
@@ -37,6 +44,8 @@ export 'src/extensions/object_extension.dart' show ObjectExtension;
 export 'src/extensions/oklch_extension.dart' show OklchExtension;
 export 'src/extensions/string_extension.dart' show StringExtension;
 export 'src/extensions/velocity_extension.dart' show VelocityExtension;
+export 'src/image_prefetcher/image_prefetcher.dart'
+    show ImagePrefetcher, ImagePrefetcherRequest, ImagePrefetcherRequests;
 export 'src/is_test_flight.dart' show isTestFlight;
 export 'src/oklch/oklch.dart' show Oklch;
 export 'src/phone_number.dart' show PhoneNumber;

@@ -1,4 +1,5 @@
 import 'device_accelerometer/device_accelerometer.dart';
+import 'device_camera/device_camera.dart';
 import 'device_display/device_display.dart';
 import 'device_locale/device_locale.dart';
 import 'device_location/device_location.dart';
@@ -23,6 +24,7 @@ final class Device {
   /// Supply implementations to substitute device behavior in tests.
   const new({
     this.accelerometer = const DeviceAccelerometer(),
+    this.camera = const DeviceCamera(),
     this.location = const DeviceLocation(),
     this.display = const DeviceDisplay(),
     this.sim = const DeviceSim(),
@@ -31,6 +33,9 @@ final class Device {
 
   /// Provides foreground access to acceleration measured by the device.
   final DeviceAccelerometer accelerometer;
+
+  /// Provides access to the device camera.
+  final DeviceCamera camera;
 
   /// Manages foreground location access and retrieves device location data.
   final DeviceLocation location;

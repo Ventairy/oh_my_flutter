@@ -1,3 +1,14 @@
+## 0.39.0
+
+- Prepare upcoming images with `ImagePrefetcher`. Prioritize one image, keep
+  selected images ready, and download or decode the rest in order or in parallel.
+- Use `DeviceCamera` on Android and iOS to take photos with a preferred front
+  or back camera, manage camera permission and resume work after opening
+  app settings.
+- **Breaking for implementers** of `DeviceLocation`. Add the optional named
+  parameter `void Function()? onResume` to `openLocationSettings` so callers
+  can recheck access when the app regains focus. Existing calls still work.
+
 ## 0.38.0
 
 - Use `VisibilityListener` to run actions when a widget comes into view or
