@@ -8,7 +8,8 @@ import 'package:oh_my_flutter/oh_my_flutter.dart';
 
 void main() {
   for (final (change, effect) in [
-    ('fades', const BlurSwapEffect(blur: 0)),
+    ('fades', const CrossfadeSwapEffect()),
+    ('fades with zero blur', const BlurSwapEffect(blur: 0)),
     ('fades and moves', const _MovingFade()),
   ]) {
     testWidgets('when a swap $change, it should retain drawing until its content changes', (tester) async {
@@ -93,7 +94,7 @@ void main() {
               actualKey,
               Swap.driven(
                 progress: progress,
-                effect: moved ? const _MovingFade() : const BlurSwapEffect(blur: 0),
+                effect: moved ? const _MovingFade() : const CrossfadeSwapEffect(),
                 outgoing: first,
                 incoming: second,
               ),

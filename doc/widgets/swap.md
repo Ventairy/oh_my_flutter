@@ -39,6 +39,13 @@ Put the key on the direct child. A different widget type also triggers a
 swap. Updating properties with the same type and key updates the content
 in place. Changing the effect alone configures the next exchange.
 
+## Fade between children
+
+Use `effect: const CrossfadeSwapEffect()` to fade one child out as the
+other fades in. Both stay sharp and keep their size. By default, the
+fade runs linearly over 300 milliseconds. Set `duration` and `curve` to
+adjust the timing of an automatic swap.
+
 ## Change focus without shrinking
 
 Use `const BlurSwapEffect(blur: 14)` to crossfade the children while the

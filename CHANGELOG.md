@@ -1,10 +1,12 @@
 ## 0.38.0
 
+- Use `VisibilityListener` to run actions when a widget comes into view or
+  leaves it.
 - Prevent duplicate actions with `AsyncLeadBuilder` and use its running state
   to show progress while an action finishes.
 - Animate changing content with `Swap` or follow an external animation with
-  `Swap.driven`. Crossfade with blur, add scaling or define custom entrances
-  and exits.
+  `Swap.driven`. Crossfade with or without blur, add scaling or define custom
+  entrances and exits.
 - **Breaking** Rename `MotionEffectTransform` to `EffectTransform` and
   `MotionEffectBounds` to `EffectBounds` in custom effects.
 

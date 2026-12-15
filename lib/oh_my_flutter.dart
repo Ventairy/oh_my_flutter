@@ -125,4 +125,5 @@ export 'src/widgets/snap_list/snap_list.dart'
     show SnapList, SnapListController, SnapListTransientItem, SnapListTransitionBuilder, SnapListTransitionDetails;
 export 'src/widgets/snap_list/snap_list_alignment.dart' show SnapListAlignment;
 export 'src/widgets/snap_list/snap_list_index_change_source.dart' show SnapListIndexChangeSource;
-export 'src/widgets/swap/swap.dart' show BlurSwapEffect, ScaleBlurSwapEffect, Swap, SwapEffect;
+export 'src/widgets/swap/swap.dart' show BlurSwapEffect, CrossfadeSwapEffect, ScaleBlurSwapEffect, Swap, SwapEffect;
+export 'src/widgets/visibility_listener/visibility_listener.dart' show VisibilityListener;

@@ -7,6 +7,7 @@ import '../motion/motion.dart';
 import '../transition_preparation/prepared_transition.dart';
 
 part 'effects/blur_swap_effect.dart';
+part 'effects/crossfade_swap_effect.dart';
 part 'effects/scale_blur_swap_effect.dart';
 part 'render_swap_layout.dart';
 part 'swap_application.dart';
@@ -102,8 +103,7 @@ class _SwapState extends State<Swap> with TickerProviderStateMixin {
     );
     _exchanges.add(exchange);
     _entrance = exchange.entrance;
-    _keepRestingRenderer =
-        widget.effect.runtimeType == BlurSwapEffect || widget.effect.runtimeType == ScaleBlurSwapEffect;
+    _keepRestingRenderer = widget.effect._isBuiltIn;
     exchange.start();
   }
 

@@ -102,6 +102,12 @@ request finishes.
 change can happen immediately or with an animation, and hidden content can
 either stay loaded or be removed.
 
+### VisibilityListener
+
+`VisibilityListener` tells you when a widget comes into view or leaves it.
+For example, it can start a preview when you scroll to it and pause it
+when you scroll past.
+
 ### CountdownBuilder
 
 `CountdownBuilder` updates your interface with the time remaining before a

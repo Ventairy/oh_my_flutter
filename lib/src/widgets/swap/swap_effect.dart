@@ -15,6 +15,10 @@ abstract class SwapEffect {
   /// Configures one exchange. The duration must be positive.
   const new({this.duration = const Duration(milliseconds: 300), this.curve = Curves.linear});
 
+  // Subclasses can introduce intermediate peaks or finish with a transform.
+  bool get _isBuiltIn =>
+      runtimeType == CrossfadeSwapEffect || runtimeType == BlurSwapEffect || runtimeType == ScaleBlurSwapEffect;
+
   /// Time for both children to complete the exchange.
   final Duration duration;
 

@@ -17,7 +17,7 @@ final class _SwapApplication extends DrivenEffect {
       super(
         duration: effect.duration,
         curve: driven ? Curves.linear : effect.curve,
-        boundedByEndpoints: _boundedByEndpoints(effect),
+        boundedByEndpoints: effect._isBuiltIn,
         allowsBlurResampling: effect.runtimeType == BlurSwapEffect,
       );
 
@@ -31,9 +31,7 @@ final class _SwapApplication extends DrivenEffect {
        super(
          duration: effect.duration,
          curve: driven ? Curves.linear : effect.curve,
-         // The built-in never enlarges content. Its exit ends at full scale
-         // and maximum blur, including any blur from a frozen entrance.
-         boundedByEndpoints: _boundedByEndpoints(effect) && (_entrance?.boundedByEndpoints ?? true),
+         boundedByEndpoints: effect._isBuiltIn && (_entrance?.boundedByEndpoints ?? true),
          allowsBlurResampling: effect.runtimeType == BlurSwapEffect && _entrance == null,
        );
 
@@ -50,10 +48,6 @@ final class _SwapApplication extends DrivenEffect {
     incoming: _SwapApplication._incoming(effect, driven: true),
     outgoing: _SwapApplication._outgoing(effect, null, 0, driven: true),
   );
-
-  // Subclasses can add intermediate peaks, so only trust the exact built-ins.
-  static bool _boundedByEndpoints(SwapEffect effect) =>
-      effect.runtimeType == BlurSwapEffect || effect.runtimeType == ScaleBlurSwapEffect;
 
   final void Function(double, EffectTransform) _apply;
   final _SwapApplication? _entrance;
