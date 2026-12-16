@@ -215,7 +215,7 @@ jobs:
     if: needs.changes.outputs.ios-native == 'true'
     name: iOS (${{ matrix.check }})
     runs-on: macos-26-intel
-    timeout-minutes: 25
+    timeout-minutes: ${{ matrix.check == 'integration' && 50 || 25 }}
     strategy:
       fail-fast: false
       matrix:
