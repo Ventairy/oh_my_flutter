@@ -133,6 +133,22 @@ provide a supported link directly to the location row. The returned boolean
 reports whether the operating system accepted the navigation request; it does
 not report whether the user changed permission.
 
+Pass `onResume` to recheck access once when the app regains focus.
+
+```dart
+await location.openLocationSettings(
+  onResume: () async {
+    final status = await location.permissionStatus;
+    print(status);
+  },
+);
+```
+
+A focus change counts even in split-screen. The callback requires a successful
+launch and a resume event in the same app process. Opening camera or location
+settings again replaces the pending callback. Check `mounted` before updating
+a widget that may have closed.
+
 ## Handle unavailable operations
 
 Catch `DeviceLocationException` and use its reason to present localized,

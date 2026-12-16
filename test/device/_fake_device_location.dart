@@ -40,5 +40,5 @@ final class _FakeDeviceLocation implements DeviceLocation {
   }
 
   @override
-  Future<bool> openLocationSettings() async => true;
+  Future<bool> openLocationSettings({void Function()? onResume}) async => true;
 }

@@ -73,6 +73,7 @@ jobs:
             source)
               fvm dart run tool/generate_country_names.dart --check
               ./tool/check_device_accelerometer_pigeon.sh
+              ./tool/check_device_camera_pigeon.sh
               ./tool/check_device_locale_pigeon.sh
               ./tool/check_app_tracking_transparency_pigeon.sh
               ./tool/check_test_flight_pigeon.sh
@@ -213,8 +214,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.ios-native == 'true'
     name: iOS (${{ matrix.check }})
-    runs-on: macos-latest
-    timeout-minutes: 25
+    runs-on: macos-26-intel
+    timeout-minutes: ${{ matrix.check == 'integration' && 50 || 25 }}
     strategy:
       fail-fast: false
       matrix:
@@ -271,7 +272,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.macos-native == 'true'
     name: macOS native and platform tests
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -373,7 +374,7 @@ jobs:
     name: Apple and Windows binding generation
     needs: changes
     if: needs.changes.outputs.macos-generation == 'true'
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

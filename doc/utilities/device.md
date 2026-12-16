@@ -8,6 +8,7 @@ import 'package:oh_my_flutter/oh_my_flutter.dart';
 
 const device = Device();
 
+final cameraPermission = await device.camera.permissionStatus;
 final coordinates = await device.location.getCurrentCoordinates();
 final cornerRadii = await device.display.cornerRadii(context);
 final simCountry = await device.sim.getCountry();
@@ -17,7 +18,7 @@ final accelerometerAvailable = await device.accelerometer.isAvailable;
 
 Each property exposes the same independently usable feature class that can be
 created directly. Use `Device` when one owner, service, or widget needs a
-single object for several device capabilities; use `DeviceLocation` or
+single object for several device capabilities; use `DeviceCamera`, `DeviceLocation`,
 `DeviceDisplay`, `DeviceSim`, `DeviceLocale`, or `DeviceAccelerometer` directly
 when only that capability is needed.
 
@@ -27,6 +28,7 @@ doubles:
 
 ```dart
 final device = Device(
+  camera: applicationCamera,
   location: applicationLocation,
   display: applicationDisplay,
   sim: applicationSim,

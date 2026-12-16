@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart' show Locale;
 
 import '../../exceptions/device_location_exception.dart';
 import '../../exceptions/device_location_exception_reason.dart';
+import '../device_settings_resume.dart';
 import 'device_location_address.dart';
 import 'device_location_coordinates.dart';
 import 'device_location_permission_status.dart';
@@ -211,9 +212,16 @@ interface class DeviceLocation {
   /// Android and iOS open the application's settings page, where users can
   /// change its location permission. Returns whether the operating system
   /// accepted the navigation request. This method never requests permission.
-  Future<bool> openLocationSettings() async {
+  ///
+  /// If settings open, [onResume] runs once when the app regains focus,
+  /// including in split-screen. Recheck [permissionStatus] before continuing.
+  /// Opening camera or location settings again replaces any pending callback.
+  Future<bool> openLocationSettings({void Function()? onResume}) async {
     try {
-      return await DeviceLocationPlatform.instance.openLocationSettings();
+      return await DeviceSettingsResume.open(
+        launch: DeviceLocationPlatform.instance.openLocationSettings,
+        onResume: onResume,
+      );
     } on DeviceLocationException {
       rethrow;
     } on Exception catch (error) {

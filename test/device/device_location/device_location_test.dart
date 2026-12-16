@@ -584,6 +584,18 @@ void main() {
       },
     );
 
+    testWidgets('when settings only take focus, it should run onResume on return', (tester) async {
+      platform.settingsOpened = true;
+      var calls = 0;
+      await const DeviceLocation().openLocationSettings(onResume: () => calls++);
+      await tester.pump(Duration.zero);
+      final before = calls;
+      tester.binding.handleAppLifecycleStateChanged(.inactive);
+      tester.binding.handleAppLifecycleStateChanged(.resumed);
+      await tester.pump(Duration.zero);
+      expect((before, calls), (0, 1));
+    });
+
     for (final opened in [true, false]) {
       test(
         'when settings navigation returns $opened, it should return $opened',

@@ -11,7 +11,7 @@ gen: generate-country-names generate-pigeons generate-country-bindings generate-
 
 gen-check: check-country-names check-pigeons check-country-bindings check-device-location-bindings
 
-generate-pigeons: generate-app-tracking-transparency-pigeon generate-test-flight-pigeon generate-device-accelerometer-pigeon generate-device-locale-pigeon generate-device-sim-pigeon generate-device-location-pigeon generate-device-display-pigeon generate-native-selectable-text-pigeon
+generate-pigeons: generate-device-camera-pigeon generate-app-tracking-transparency-pigeon generate-test-flight-pigeon generate-device-accelerometer-pigeon generate-device-locale-pigeon generate-device-sim-pigeon generate-device-location-pigeon generate-device-display-pigeon generate-native-selectable-text-pigeon
 
 generate-country-names:
 	fvm dart run tool/generate_country_names.dart
@@ -74,7 +74,7 @@ generate-device-sim-pigeon:
 check-device-sim-pigeon:
 	./tool/check_device_sim_pigeon.sh
 
-check-pigeons: check-app-tracking-transparency-pigeon check-test-flight-pigeon check-device-accelerometer-pigeon check-device-locale-pigeon check-device-sim-pigeon check-device-location-pigeon check-device-display-pigeon check-native-selectable-text-pigeon
+check-pigeons: check-device-camera-pigeon check-app-tracking-transparency-pigeon check-test-flight-pigeon check-device-accelerometer-pigeon check-device-locale-pigeon check-device-sim-pigeon check-device-location-pigeon check-device-display-pigeon check-native-selectable-text-pigeon
 
 check-native-selectable-text-pigeon:
 	./tool/check_native_selectable_text_pigeon.sh
@@ -348,3 +348,27 @@ generate-app-tracking-transparency-pigeon:
 .PHONY: check-app-tracking-transparency-pigeon
 check-app-tracking-transparency-pigeon:
 	./tool/check_app_tracking_transparency_pigeon.sh
+
+.PHONY: generate-device-camera-pigeon
+generate-device-camera-pigeon:
+	./tool/generate_device_camera_pigeon.sh
+
+.PHONY: check-device-camera-pigeon
+check-device-camera-pigeon:
+	./tool/check_device_camera_pigeon.sh
+
+.PHONY: test-image-prefetcher analyze-image-prefetcher
+test-image-prefetcher:
+	fvm flutter test --no-pub test/image_prefetcher
+
+analyze-image-prefetcher:
+	fvm dart analyze --fatal-infos lib/src/image_prefetcher lib/oh_my_flutter.dart test/image_prefetcher
+
+.PHONY: test-device-settings analyze-device-settings
+
+test-device-settings:
+	fvm flutter test --no-pub test/device/device_settings_resume_test.dart test/device/device_camera/device_camera_test.dart test/device/device_location/device_location_test.dart test/device/device_test.dart
+	cd example && fvm flutter test --no-pub test/examples/device_camera_example_test.dart test/examples/device_location_example_test.dart
+
+analyze-device-settings:
+	fvm dart analyze --fatal-infos lib/src/device/device_settings_resume.dart lib/src/device/device_camera lib/src/device/device_location test/device/device_settings_resume_test.dart test/device/device_camera test/device/device_location test/device/device_test.dart example/test/examples/device_camera_example_test.dart example/test/examples/device_location_example_test.dart

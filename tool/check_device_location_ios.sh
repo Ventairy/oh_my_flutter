@@ -23,6 +23,7 @@ native_symbols=(
 
 iphoneos_sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
 xcrun clang \
+  -arch arm64 \
   -fobjc-arc \
   -Wall \
   -Wextra \
