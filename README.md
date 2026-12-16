@@ -114,6 +114,11 @@ when you scroll past.
 deadline. It can do things such as show when a user can request another login
 code and let the app enable the resend button when the wait ends.
 
+### PeriodicBuilder
+
+`PeriodicBuilder` refreshes part of a screen at regular intervals. For example,
+it can update a post’s age each time another minute passes since publication.
+
 ### Contour
 
 `Contour` follows a widget's visible edges with a colored border. It can do

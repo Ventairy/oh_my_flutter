@@ -116,6 +116,7 @@ export 'src/widgets/motion/motion.dart'
         TextMotion;
 export 'src/widgets/native_selectable_text/native_selectable_text.dart' show NativeSelectableText;
 export 'src/widgets/pause_animations/pause_animations.dart' show PauseAnimations;
+export 'src/widgets/periodic_builder/periodic_builder.dart' show PeriodicBuilder;
 export 'src/widgets/route_settled/route_settled.dart' show RouteListener, RouteSettled;
 export 'src/widgets/sequence/sequence.dart' show Sequence, SequenceController, SequenceTransitionBuilder;
 export 'src/widgets/skeleton/skeleton.dart'

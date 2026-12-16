@@ -1,3 +1,8 @@
+## Unreleased
+
+- Refresh content at regular intervals with `PeriodicBuilder`. Supply an
+  optional anchor to align updates with a specific time.
+
 ## 0.39.0
 
 - Prepare upcoming images with `ImagePrefetcher`. Prioritize one image, keep
