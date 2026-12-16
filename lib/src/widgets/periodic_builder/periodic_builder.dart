@@ -1,7 +1,11 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
+
+part 'periodic_group.dart';
+part 'periodic_registry.dart';
 
 /// Rebuilds content at regular intervals, such as a clock or a relative date.
 ///
@@ -33,66 +37,54 @@ class PeriodicBuilder extends StatefulWidget {
   State<PeriodicBuilder> createState() => _PeriodicBuilderState();
 }
 
-class _PeriodicBuilderState extends State<PeriodicBuilder> with WidgetsBindingObserver {
+class _PeriodicBuilderState extends State<PeriodicBuilder> {
+  _PeriodicRegistry? _registry;
+  _PeriodicGroup? _group;
   Timer? _timer;
-  bool _tickersEnabled = false;
 
-  void _schedule() {
-    _timer?.cancel();
-    final interval = widget.interval.inMicroseconds;
-    assert(interval > 0, 'interval must be positive.');
-    if (!_tickersEnabled ||
-        (WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed) != AppLifecycleState.resumed) {
-      return;
-    }
-
-    final anchor = widget.anchor;
-    final remaining = anchor == null ? interval : interval - clock.now().difference(anchor).inMicroseconds % interval;
-    const microsPerMs = Duration.microsecondsPerMillisecond;
-    final milliseconds = (remaining + microsPerMs - 1) ~/ microsPerMs;
-    _timer = Timer(Duration(milliseconds: milliseconds), _refresh);
+  void _subscribe() {
+    assert(widget.interval > Duration.zero, 'interval must be positive.');
+    if (widget.interval <= Duration.zero) return;
+    _registry = _PeriodicRegistry.current()..add(this);
   }
 
-  void _refresh() {
-    setState(() {});
-    _schedule();
+  void _refresh() => setState(() {});
+
+  void _scheduleIndependent() {
+    _timer = Timer(_PeriodicRegistry.delay(widget.interval.inMicroseconds), _tick);
   }
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
+  void _tick() {
+    _refresh();
+    _scheduleIndependent();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final enabled = TickerMode.valuesOf(context).enabled;
-    if (enabled == _tickersEnabled) return;
-    _tickersEnabled = enabled;
-    _schedule();
+    if (enabled == (_registry != null)) return;
+    if (enabled) {
+      _subscribe();
+      return;
+    }
+    _registry!.remove(this);
+    _registry = null;
   }
 
   @override
   void didUpdateWidget(PeriodicBuilder oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.interval != oldWidget.interval || widget.anchor != oldWidget.anchor) _schedule();
+    if (_registry == null || (widget.interval == oldWidget.interval && widget.anchor == oldWidget.anchor)) return;
+    _registry!.remove(this);
+    _registry = null;
+    _subscribe();
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _timer?.cancel();
+    _registry?.remove(this);
     super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) {
-      _timer?.cancel();
-      return;
-    }
-    if (_tickersEnabled) _refresh();
   }
 
   @override

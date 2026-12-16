@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -119,6 +121,228 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(second);
     expect(scene.builds, 1);
+  });
+
+  testWidgets('when 1000 anchors align, it should create one timer per boundary', (tester) async {
+    var timers = 0;
+    var builds = 0;
+    await runZoned(
+      () => withClock(tester.binding.clock, () async {
+        final now = clock.now();
+        await tester.pumpWidget(
+          Stack(
+            alignment: Alignment.topLeft,
+            children: List.generate(
+              1000,
+              (index) => PeriodicBuilder(
+                interval: minute,
+                anchor: now.subtract(Duration(minutes: index)),
+                builder: (context) {
+                  builds++;
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pump(minute);
+      }),
+      zoneSpecification: ZoneSpecification(
+        createTimer: (self, parent, zone, duration, callback) {
+          if (duration == minute) timers++;
+          return parent.createTimer(zone, duration, callback);
+        },
+      ),
+    );
+    expect((timers, builds), (2, 2000));
+  });
+
+  testWidgets('when one member leaves a schedule, it should keep the other deadlines intact', (tester) async {
+    await withClock(tester.binding.clock, () async {
+      final now = clock.now();
+      final builds = [0, 0, 0, 0];
+      final children = [
+        for (final (index, age) in [0, 60, 30, 0].indexed)
+          PeriodicBuilder(
+            key: ValueKey(index),
+            interval: index == 3 ? const Duration(seconds: 90) : minute,
+            anchor: now.subtract(Duration(seconds: age)),
+            builder: (context) {
+              builds[index]++;
+              return const SizedBox.shrink();
+            },
+          ),
+      ];
+      await tester.pumpWidget(Stack(alignment: Alignment.topLeft, children: children));
+      await tester.pump(const Duration(seconds: 20));
+      await tester.pumpWidget(Stack(alignment: Alignment.topLeft, children: children.sublist(1)));
+      await tester.pump(const Duration(seconds: 10));
+      final first = builds.toList();
+      await tester.pump(const Duration(seconds: 30));
+      expect(
+        [first, builds],
+        [
+          [1, 1, 2, 1],
+          [1, 2, 2, 1],
+        ],
+      );
+    });
+  });
+
+  testWidgets('when unanchored builders mount separately, it should wait a full interval for each', (tester) async {
+    final builds = [0, 0];
+    final children = [
+      for (var index = 0; index < 2; index++)
+        PeriodicBuilder(
+          interval: minute,
+          builder: (context) {
+            builds[index]++;
+            return const SizedBox.shrink();
+          },
+        ),
+    ];
+    await tester.pumpWidget(Stack(alignment: Alignment.topLeft, children: children.sublist(0, 1)));
+    await tester.pump(const Duration(seconds: 20));
+    await tester.pumpWidget(Stack(alignment: Alignment.topLeft, children: children));
+    await tester.pump(const Duration(seconds: 40));
+    final first = builds.toList();
+    await tester.pump(const Duration(seconds: 20));
+    expect(
+      [first, builds],
+      [
+        [2, 1],
+        [2, 2],
+      ],
+    );
+  });
+
+  testWidgets('when an earlier deadline is added and removed, it should restore the pending timer', (tester) async {
+    await withClock(tester.binding.clock, () async {
+      final now = clock.now();
+      var builds = 0;
+      final original = PeriodicBuilder(
+        interval: minute,
+        anchor: now,
+        builder: (context) {
+          builds++;
+          return const SizedBox.shrink();
+        },
+      );
+      final earlier = PeriodicBuilder(interval: second, anchor: now, builder: (context) => const SizedBox.shrink());
+      await tester.pumpWidget(Stack(alignment: Alignment.topLeft, children: [original]));
+      await tester.pump(const Duration(seconds: 20));
+      await tester.pumpWidget(Stack(alignment: Alignment.topLeft, children: [original, earlier]));
+      await tester.pumpWidget(Stack(alignment: Alignment.topLeft, children: [original]));
+      await tester.pump(const Duration(seconds: 39));
+      final before = builds;
+      await tester.pump(second);
+      expect((before, builds), (1, 2));
+    });
+  });
+
+  testWidgets('when intervals meet on one boundary, it should resume each at its own cadence', (tester) async {
+    await withClock(tester.binding.clock, () async {
+      final now = clock.now();
+      final builds = [0, 0];
+      await tester.pumpWidget(
+        Stack(
+          alignment: Alignment.topLeft,
+          children: [
+            for (final (index, seconds) in [2, 3].indexed)
+              PeriodicBuilder(
+                interval: Duration(seconds: seconds),
+                anchor: now,
+                builder: (context) {
+                  builds[index]++;
+                  return const SizedBox.shrink();
+                },
+              ),
+          ],
+        ),
+      );
+      tester.binding.handleAppLifecycleStateChanged(.paused);
+      await tester.pump(const Duration(seconds: 5));
+      final paused = builds.toList();
+      tester.binding.handleAppLifecycleStateChanged(.resumed);
+      await tester.pump();
+      final resumed = builds.toList();
+      await tester.pump(second);
+      final together = builds.toList();
+      await tester.pump(const Duration(seconds: 2));
+      expect(
+        [paused, resumed, together, builds],
+        [
+          [1, 1],
+          [2, 2],
+          [3, 3],
+          [4, 3],
+        ],
+      );
+    });
+  });
+
+  testWidgets(
+    'when a callback misses multiple deadlines, it should catch up all due groups and preserve their phases',
+    (tester) async {
+      var offset = Duration.zero;
+      await withClock(Clock(() => tester.binding.clock.now().add(offset)), () async {
+        final now = clock.now();
+        final builds = [0, 0];
+        await tester.pumpWidget(
+          Stack(
+            alignment: Alignment.topLeft,
+            children: [
+              for (final (index, age) in [0, 30].indexed)
+                PeriodicBuilder(
+                  interval: minute,
+                  anchor: now.subtract(Duration(seconds: age)),
+                  builder: (context) {
+                    builds[index]++;
+                    return const SizedBox.shrink();
+                  },
+                ),
+            ],
+          ),
+        );
+        offset = const Duration(seconds: 100);
+        await tester.pump(const Duration(seconds: 30));
+        final caughtUp = builds.toList();
+        await tester.pump(const Duration(seconds: 20));
+        expect(
+          [caughtUp, builds],
+          [
+            [2, 2],
+            [2, 3],
+          ],
+        );
+      });
+    },
+  );
+
+  testWidgets('when matching anchors use separate clocks, it should respect each clock', (tester) async {
+    final now = tester.binding.clock.now();
+    final builds = [0, 0];
+    final children = [
+      for (var index = 0; index < 2; index++)
+        PeriodicBuilder(
+          interval: minute,
+          anchor: now,
+          builder: (context) {
+            builds[index]++;
+            return const SizedBox.shrink();
+          },
+        ),
+    ];
+    await withClock(
+      tester.binding.clock,
+      () => tester.pumpWidget(Stack(alignment: Alignment.topLeft, children: children.sublist(0, 1))),
+    );
+    await withClock(
+      Clock(() => tester.binding.clock.now().add(const Duration(seconds: 30))),
+      () => tester.pumpWidget(Stack(alignment: Alignment.topLeft, children: children)),
+    );
+    await tester.pump(const Duration(seconds: 30));
+    expect(builds, [1, 2]);
   });
 
   for (final interval in [Duration.zero, const Duration(seconds: -1)]) {
