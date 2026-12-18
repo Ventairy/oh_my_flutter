@@ -665,15 +665,103 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final invalid in ['empty', 'same instance']) {
-    testWidgets('when targets are $invalid, it should reject the configuration', (tester) async {
-      final target = MorphTarget(tag: 'a');
-      final targets = switch (invalid) {
-        'empty' => <MorphTarget>[],
-        _ => [target, target],
-      };
-      await tester.pumpWidget(Directionality(textDirection: TextDirection.ltr, child: visual(targets)));
-      expect(tester.takeException(), isAssertionError);
-    });
+  testWidgets('when targets repeat the same instance, it should reject the configuration', (tester) async {
+    final target = MorphTarget(tag: 'a');
+    await tester.pumpWidget(Directionality(textDirection: TextDirection.ltr, child: visual([target, target])));
+    expect(tester.takeException(), isAssertionError);
+  });
+
+  testWidgets('when targets toggle, it should preserve the focused child', (tester) async {
+    final target = MorphTarget(tag: 'a');
+    final focusNode = FocusNode();
+    addTearDown(focusNode.dispose);
+    final observer = MorphNavigatorObserver();
+    Widget appearance(List<MorphTarget> targets) => MaterialApp(
+      navigatorObservers: [observer],
+      home: Morph(
+        targets: targets,
+        child: Focus(focusNode: focusNode, autofocus: true, child: const SizedBox.square(dimension: 40)),
+      ),
+    );
+    await tester.pumpWidget(appearance([]));
+    await tester.pumpAndSettle();
+    final original = tester.state(find.descendant(of: find.byType(Morph), matching: find.byType(Focus)));
+    for (final targets in [
+      [target],
+      <MorphTarget>[],
+      [target],
+    ]) {
+      await tester.pumpWidget(appearance(targets));
+      await tester.pumpAndSettle();
+      expect(tester.state(find.descendant(of: find.byType(Morph), matching: find.byType(Focus))), same(original));
+      expect(focusNode.hasFocus, isTrue);
+    }
+  });
+
+  testWidgets('when an empty wrapper surrounds a nested match, it should inherit the outer duration', (tester) async {
+    final parent = MorphTarget(tag: 'parent', duration: const Duration(seconds: 2));
+    final nested = MorphTarget(tag: 'nested');
+    final visible = ValueNotifier(false);
+    addTearDown(visible.dispose);
+    await mount(
+      tester,
+      MorphNavigatorObserver(),
+      Morph(
+        targets: [parent],
+        child: Morph(
+          targets: const [],
+          child: ValueListenableBuilder<bool>(
+            valueListenable: visible,
+            builder: (_, show, _) => Stack(
+              children: [
+                visual([nested]),
+                if (show) visual([nested]),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    visible.value = true;
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1200));
+    expect(flight, findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(flight, findsNothing);
+  });
+
+  for (final keepAlternative in [true, false]) {
+    testWidgets(
+      'when the destination drops its active target with alternative=$keepAlternative, it should finish and use the latest list on pop',
+      (tester) async {
+        final target = MorphTarget(tag: 'a');
+        final other = MorphTarget(tag: 'b');
+        final enabled = ValueNotifier(true);
+        addTearDown(enabled.dispose);
+        var ends = 0;
+        final navigator = await mount(tester, MorphNavigatorObserver(), visual([target, other], onEnd: () => ends++));
+        await push(
+          tester,
+          navigator,
+          ValueListenableBuilder<bool>(
+            valueListenable: enabled,
+            builder: (_, value, _) => visual([if (value) target, if (keepAlternative) other]),
+          ),
+        );
+        enabled.value = false;
+        await tester.pump();
+        expect(target.status.value, MorphTagStatus.flying);
+        await tester.pumpAndSettle();
+        expect(ends, 1);
+        navigator.pop();
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(flight, keepAlternative ? findsOneWidget : findsNothing);
+        expect(other.status.value, keepAlternative ? MorphTagStatus.flying : MorphTagStatus.unmatched);
+        await tester.pumpAndSettle();
+      },
+    );
   }
 }

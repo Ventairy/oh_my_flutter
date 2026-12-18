@@ -3,12 +3,16 @@ part of '../morph_group_test.dart';
 class _GroupFlightHarness extends StatefulWidget {
   const new({
     super.key,
+    this.shouldMorph,
+    this.onAttachmentPaint,
     this.reducedMotion = false,
     this.emptyDestination = false,
     this.nestedMorph = false,
     this.repaintBoundaryDepth = 1,
     this.relayoutDestination = false,
   });
+  final bool Function(MorphContext)? shouldMorph;
+  final VoidCallback? onAttachmentPaint;
   final bool reducedMotion;
   final bool emptyDestination;
   final bool nestedMorph;
@@ -22,6 +26,7 @@ class _GroupFlightHarness extends StatefulWidget {
 class _GroupFlightHarnessState extends State<_GroupFlightHarness> {
   late final _source = MorphTarget(
     tag: 'group',
+    shouldMorph: widget.shouldMorph,
     duration: const Duration(seconds: 1),
     watchDestination: !widget.relayoutDestination,
   );
@@ -89,7 +94,11 @@ class _GroupFlightHarnessState extends State<_GroupFlightHarness> {
                   label: destination ? 'destination attachment' : 'source attachment',
                   child: GestureDetector(
                     onTap: () => taps++,
-                    child: widget.nestedMorph ? _nestedTitle() : const ColoredBox(color: Color(0xffffffff)),
+                    child: destination && widget.onAttachmentPaint != null
+                        ? MorphPaintProbe(onPaint: widget.onAttachmentPaint!, child: const SizedBox.expand())
+                        : widget.nestedMorph
+                        ? _nestedTitle()
+                        : const ColoredBox(color: Color(0xffffffff)),
                   ),
                 ),
               ),

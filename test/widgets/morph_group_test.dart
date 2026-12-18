@@ -79,6 +79,41 @@ void main() {
     );
   }
 
+  for (final accepted in [false, true]) {
+    testWidgets('when a group match returns $accepted, it should defer new snapshots until approval', (tester) async {
+      final key = GlobalKey<_GroupFlightHarnessState>();
+      final previous = ui.Image.onCreate;
+      var created = 0;
+      var paints = 0;
+      final counts = <int>[];
+      ui.Image.onCreate = (image) {
+        previous?.call(image);
+        created++;
+      };
+      addTearDown(() => ui.Image.onCreate = previous);
+      await tester.pumpWidget(
+        _GroupFlightHarness(
+          key: key,
+          onAttachmentPaint: () => paints++,
+          shouldMorph: (context) {
+            counts.add(created);
+            return accepted;
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      created = 0;
+      key.currentState!.show(expanded: true);
+      await tester.pump();
+      if (!accepted) expect(paints, greaterThan(0));
+      await tester.pump();
+      expect(counts, [0]);
+      expect(created, accepted ? greaterThan(0) : equals(0));
+      expect(snapshots, accepted ? findsWidgets : findsNothing);
+      await tester.pumpAndSettle();
+    });
+  }
+
   testWidgets(
     'when a watched grouped destination changes coordinate frame, '
     'it should keep stable content visible and hand off the footer without a jump',

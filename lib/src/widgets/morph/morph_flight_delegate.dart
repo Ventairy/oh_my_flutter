@@ -23,6 +23,9 @@ abstract class MorphFlightDelegate<T> {
 
   /// Returns the visual values for [endpoint].
   ///
+  /// Keep this synchronous and side-effect-free. A target can inspect these
+  /// properties in [MorphTarget.shouldMorph] even if it declines the flight.
+  ///
   /// Register endpoint widget content with
   /// [MorphEndpointContext.descendantWidget] here, store the returned
   /// widgets in your properties, and build those widgets in the flight.

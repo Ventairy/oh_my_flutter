@@ -10,7 +10,6 @@ part 'morph_candidate/_snapshot_candidate_delegate.dart';
 void main() {
   Widget visual(
     List<MorphTarget> targets, {
-    bool Function(MorphTarget, MorphMatchContext)? canMatch,
     void Function(MorphTarget)? onCapture,
     void Function(MorphFlight<MorphTarget>)? onFlight,
     VoidCallback? onStart,
@@ -19,7 +18,6 @@ void main() {
     child: Morph(
       key: key,
       targets: targets,
-      canMatch: canMatch,
       onStart: onStart,
       flightConfig: .custom(
         _CandidateDelegate(onCapture: onCapture, onFlight: onFlight),
@@ -244,111 +242,122 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  for (final rejects in ['contract', 'destination', 'source', 'none']) {
-    testWidgets('when $rejects filters a candidate, it should check shared then destination then source policy', (
+  testWidgets('when a live pair rejects, it should skip registered descendant snapshots', (tester) async {
+    final target = MorphTarget(tag: 'rejected', shouldMorph: (_) => false);
+    final changes = ValueNotifier(0);
+    addTearDown(changes.dispose);
+    final previous = ui.Image.onCreate;
+    var created = 0;
+    ui.Image.onCreate = (image) {
+      previous?.call(image);
+      created++;
+    };
+    addTearDown(() => ui.Image.onCreate = previous);
+    Widget appearance() => Center(
+      child: Morph(
+        targets: [target],
+        flightConfig: const MorphFlightConfig.custom(_SnapshotCandidateDelegate()),
+        child: SizedBox.square(
+          dimension: 100,
+          child: MorphDescendant(
+            flightBehavior: .snapshot(changes: changes),
+            child: const ColoredBox(color: Colors.blue),
+          ),
+        ),
+      ),
+    );
+    final navigator = await mount(tester, appearance());
+    created = 0;
+    navigator.push<void>(route(appearance()));
+    await advance(tester);
+    expect(created, 0);
+    await tester.pumpAndSettle();
+  });
+
+  for (final accepts in [false, true]) {
+    testWidgets('when shouldMorph returns $accepts, it should resolve both properties once before deciding', (
       tester,
     ) async {
       final events = <String>[];
       final target = MorphTarget(
         tag: 'connection',
-        canMatch: (_) {
-          events.add('contract');
-          return rejects != 'contract';
+        shouldMorph: (context) {
+          events.add('decision');
+          return accepts &&
+              identical(context.source.properties, context.target) &&
+              identical(context.destination.properties, context.target);
         },
       );
       final navigator = await mount(
         tester,
-        visual(
-          [target],
-          canMatch: (_, _) {
-            events.add('source');
-            return rejects != 'source';
-          },
-          onCapture: (_) => events.add('capture source'),
-          onStart: () => events.add('start'),
-        ),
+        visual([target], onCapture: (_) => events.add('source'), onStart: () => events.add('start')),
       );
       events.clear();
-      navigator.push<void>(
-        route(
-          visual(
-            [target],
-            canMatch: (_, _) {
-              events.add('destination');
-              return rejects != 'destination';
-            },
-            onCapture: (_) => events.add('capture destination'),
-          ),
-        ),
-      );
+      navigator.push<void>(route(visual([target], onCapture: (_) => events.add('destination'))));
       await advance(tester);
-      expect(events, switch (rejects) {
-        'contract' => ['contract'],
-        'destination' => ['contract', 'destination'],
-        'source' => ['contract', 'destination', 'source'],
-        _ => ['contract', 'destination', 'source', 'capture source', 'capture destination', 'start'],
-      });
+      expect(events, ['source', 'destination', 'decision', if (accepts) 'start']);
       await tester.pumpAndSettle();
     });
   }
 
   for (final throws in [false, true]) {
-    testWidgets('when an appearance rejects with throws=$throws, it should consider its next target without capture', (
-      tester,
-    ) async {
-      final a = MorphTarget(tag: 'a');
-      final b = MorphTarget(tag: 'b');
-      final captures = <MorphTarget>[];
-      MorphFlight<MorphTarget>? active;
-      final navigator = await mount(
+    testWidgets(
+      'when a target rejects with throws=$throws, it should consider its next target with its own properties',
+      (
         tester,
-        visual([a, b], onCapture: captures.add, onFlight: (flight) => active = flight),
-      );
-      captures.clear();
-      navigator.push<void>(
-        route(
-          visual(
-            [a, b],
-            canMatch: (target, _) {
-              if (identical(target, b)) return true;
-              if (throws) throw StateError('Rejected by this appearance.');
-              return false;
-            },
-            onCapture: captures.add,
+      ) async {
+        final a = MorphTarget(
+          tag: 'a',
+          shouldMorph: (_) {
+            if (throws) throw StateError('Rejected by target.');
+            return false;
+          },
+        );
+        final b = MorphTarget(tag: 'b');
+        final captures = <MorphTarget>[];
+        MorphFlight<MorphTarget>? active;
+        final navigator = await mount(
+          tester,
+          visual([a, b], onCapture: captures.add, onFlight: (flight) => active = flight),
+        );
+        captures.clear();
+        navigator.push<void>(
+          route(
+            visual(
+              [a, b],
+              onCapture: captures.add,
+            ),
           ),
-        ),
-      );
-      await advance(tester);
-      final exception = tester.takeException();
-      expect(
-        [captures, active?.source.properties, active?.destination.properties, exception is StateError],
-        [
-          [b, b],
-          b,
-          b,
-          throws,
-        ],
-      );
-      await tester.pumpAndSettle();
-    });
+        );
+        await advance(tester);
+        final exception = tester.takeException();
+        expect(
+          [captures, active?.source.properties, active?.destination.properties, exception is StateError],
+          [
+            [a, a, b, b],
+            b,
+            b,
+            throws,
+          ],
+        );
+        await tester.pumpAndSettle();
+      },
+    );
   }
 
-  testWidgets('when appearance policy changes during a flight, it should preserve acceptance and check the next pop', (
+  testWidgets('when target policy changes during a flight, it should preserve acceptance and check the next pop', (
     tester,
   ) async {
-    final target = MorphTarget(tag: 'connection');
     var allows = true;
     final operations = <MorphMatchOperation>[];
-    final navigator = await mount(
-      tester,
-      visual(
-        [target],
-        canMatch: (_, match) {
-          operations.add(match.operation);
-          return allows;
-        },
-      ),
+    final target = MorphTarget(
+      tag: 'connection',
+      shouldMorph: (context) {
+        operations.add(context.operation);
+        return allows;
+      },
     );
+    final navigator = await mount(tester, visual([target]));
     navigator.push<void>(route(visual([target])));
     await advance(tester);
     allows = false;

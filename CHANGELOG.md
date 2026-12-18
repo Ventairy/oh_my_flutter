@@ -1,5 +1,11 @@
 ## Unreleased
 
+- **Breaking:** Replace matching callbacks on Morph and MorphTarget with
+  `MorphTarget.shouldMorph`. Its `MorphContext` includes both endpoints,
+  their routes and the operation for local and navigation transitions.
+  Omit a target to opt out at one location. Empty lists are supported.
+- Use a control as soon as its Morph route transition settles, even while
+  unrelated elements continue animating. Nested elements finish together.
 - Format time left with `Duration.timeRemaining` and use
   `CountdownBuilder.adaptive` to refresh a countdown as its largest whole
   unit changes from days to hours, minutes and seconds.

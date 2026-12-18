@@ -9,10 +9,10 @@ class _MorphEndpointScope extends InheritedWidget {
     required super.child,
   });
 
-  final _MorphEndpointHandle endpoint;
+  final _MorphEndpointHandle? endpoint;
   final Duration? configuredDuration;
-  final Duration duration;
-  final Curve curve;
+  final Duration? duration;
+  final Curve? curve;
 
   static _MorphEndpointHandle? maybeOf(BuildContext context) {
     return context.dependOnInheritedWidgetOfExactType<_MorphEndpointScope>()?.endpoint;

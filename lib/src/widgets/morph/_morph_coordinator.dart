@@ -11,12 +11,11 @@ class _MorphCoordinator extends ChangeNotifier {
 
   final OverlayState overlay;
   final Map<Object, _MorphTargetGroup> _groups = {};
-  final Map<Object, List<_MorphEndpointHandle>> _appearancesByTag = {};
+  late final matcher = _MorphMatcher(this);
   final Set<_MorphTargetGroup> _pendingGroups = {};
   bool _reconciliationScheduled = false;
   Completer<void>? _reconciliationComplete;
   bool _reconcilingRetainedGesture = false;
-  final Map<(_MorphEndpointHandle, _MorphEndpointHandle, MorphTarget), bool> _localMatchDecisions = {};
   final Map<Object, _MorphActiveFlight> _flights = {};
   final List<_MorphActiveFlight> _orderedFlights = [];
   final List<_MorphNodeHandle> _nodes = [];
@@ -29,7 +28,7 @@ class _MorphCoordinator extends ChangeNotifier {
   final Map<_MorphEndpointHandle, ({LayerHandle<OffsetLayer> layer, Matrix4 transform})> _departures = {};
   OverlayEntry? _overlayEntry;
   OverlayEntry? _departureEntry;
-  Object? _sameFrameCohort;
+  _MorphFlightCohort? _sameFrameCohort;
   int _registrationOrder = 0;
   bool _notificationScheduled = false;
   bool _structuralOrderRefreshScheduled = false;
@@ -98,6 +97,7 @@ class _MorphCoordinator extends ChangeNotifier {
       insertionIndex += 1;
     }
     _orderedFlights.insert(insertionIndex, flight);
+    if (!flight.kind.isRoute) _obtainSameFrameCohort().add(flight);
     flight.destinationHandle.observer?._acceptTagFlight(flight);
   }
 
@@ -114,7 +114,12 @@ class _MorphCoordinator extends ChangeNotifier {
 
   _MorphActiveFlight? _removeFlight(Object tag) {
     final flight = _flights.remove(tag);
-    if (flight != null) _orderedFlights.remove(flight);
+    if (flight == null) return null;
+    _orderedFlights.remove(flight);
+    final source = flight.sourceHandle;
+    if (source != null) source.owner._applyDeferredTargets(source);
+    final destination = flight.destinationHandle;
+    destination.owner._applyDeferredTargets(destination);
     return flight;
   }
 
@@ -178,27 +183,65 @@ class _MorphCoordinator extends ChangeNotifier {
       ..registrationOrder = ++_registrationOrder
       ..retentionGeneration += 1;
     final group = _groups.putIfAbsent(endpoint.tag, () => _MorphTargetGroup(endpoint.tag))..register(endpoint);
-    _indexTargets(endpoint);
+    matcher.index(endpoint);
     endpoint.observer?._register(this);
     _scheduleStructuralOrderRefresh();
     if (group.selected == null) {
       group.selected = endpoint;
-      // Alternatives are resolved together after layout. Do not settle an
-      // existing content during the incoming route's build.
-      if (!(_appearancesByTag[endpoint.tag]?.any(
-            (candidate) => !identical(candidate, endpoint) && candidate.targets.length > 1,
-          ) ??
-          false)) {
-        _claimOwnership(endpoint);
-      }
+      // Other appearances can still select a different target after layout.
+      if (!matcher.hasOtherAlternatives(endpoint)) _claimOwnership(endpoint);
     }
     _prepareIncomingEndpoint(endpoint);
     _scheduleReconciliation(group);
   }
 
+  void updateTargets({required _MorphEndpointHandle endpoint, required List<MorphTarget> targets}) {
+    matcher.unindex(endpoint);
+    final retained = targets.contains(endpoint.target);
+    endpoint.targets = targets;
+    matcher.index(endpoint);
+    if (!retained) {
+      _selectTarget(endpoint: endpoint, target: targets.first);
+      _groups[endpoint.tag]!
+        ..selected = endpoint
+        ..navigationRevision = endpoint.observer?._request?.revision ?? -1;
+    }
+    endpoint.alternativesResolved = true;
+    for (final target in targets) {
+      final group = _groups[target];
+      if (group != null) _scheduleReconciliation(group);
+    }
+    _removeOverlayWhenIdle();
+  }
+
+  void _selectTarget({required _MorphEndpointHandle endpoint, required MorphTarget target}) {
+    if (identical(endpoint.target, target)) return;
+    final previous = _groups[endpoint.tag];
+    if (previous != null) {
+      previous.endpoints.remove(endpoint);
+      _pruneGroup(previous);
+      if (_groups.containsKey(previous.tag)) _pendingGroups.add(previous);
+    }
+    endpoint
+      ..target = target
+      ..configurationChanged();
+    final group = _groups.putIfAbsent(target, () => _MorphTargetGroup(target));
+    group.endpoints.add(endpoint);
+    group.endpoints.sort((a, b) => a.registrationOrder.compareTo(b.registrationOrder));
+    _pendingGroups.add(group);
+  }
+
   void _prepareIncomingEndpoint(_MorphEndpointHandle endpoint) {
-    final target = _findEligibleIncomingTarget(endpoint);
+    final target = matcher.incomingTargetFor(endpoint);
+    endpoint.visibility.pendingMatch = null;
     endpoint.preparedTarget = target;
+    if (target?.shouldMorph != null) {
+      late final resolved = matcher.incomingTargetFor(endpoint, afterLayout: true);
+      endpoint.visibility.pendingMatch = () {
+        endpoint.preparedTarget = resolved;
+        return resolved != null;
+      };
+    }
     if (target == null) return;
     endpoint.visibility.hidden = true;
     _scheduledIncomingEndpoints.add(endpoint);
@@ -234,7 +277,7 @@ class _MorphCoordinator extends ChangeNotifier {
   }
 
   void _flushReconciliation({MorphNavigatorObserver? gestureObserver}) {
-    _resolveTargetAlternatives(gestureObserver: gestureObserver);
+    matcher.resolveAlternatives(gestureObserver: gestureObserver);
     final pending = _pendingGroups.toList(growable: false);
     for (final group in pending) {
       if (gestureObserver != null && !_canReconcileRetainedGesture(group, gestureObserver)) continue;
@@ -245,6 +288,12 @@ class _MorphCoordinator extends ChangeNotifier {
         if (flight != null) flight.destinationHandle.observer?._acceptTagFlight(flight);
       }
     }
+    // Both endpoints of a nested flight must be matched before its moving
+    // ancestor can be identified. Registration order is independent of depth.
+    for (final group in pending) {
+      final flight = _flights[group.tag];
+      if (flight != null && flight.kind.isRoute) _joinAncestorCohort(flight);
+    }
     if (_departures.isNotEmpty) {
       for (final departure in _departures.values) {
         departure.layer.layer = null;
@@ -252,13 +301,24 @@ class _MorphCoordinator extends ChangeNotifier {
       _departures.clear();
       _departureRepaint.notifyListeners();
     }
-    _localMatchDecisions.clear();
+    matcher.clearPreparation();
     _scheduledIncomingEndpoints.removeWhere((endpoint) {
       if (_pendingGroups.contains(_groups[endpoint.tag])) return false;
+      endpoint.visibility.pendingMatch = null;
       endpoint.preparedTarget = null;
       return true;
     });
     if (_groups.isEmpty) _removeDepartureOverlay();
+  }
+
+  void _joinAncestorCohort(_MorphActiveFlight flight) {
+    if (flight.cohort != null) return;
+    final parent = _sharedAncestorFlight(flight);
+    if (parent == null || !parent.kind.isRoute) return;
+    _joinAncestorCohort(parent);
+    (parent.cohort ?? _MorphFlightCohort())
+      ..add(parent)
+      ..add(flight);
   }
 
   bool _hasRetainedGestureLayout(_MorphEndpointHandle endpoint) {
@@ -383,7 +443,7 @@ class _MorphCoordinator extends ChangeNotifier {
             destination != null &&
             request.source != null &&
             destination.alternativeMatchAvailable &&
-            _canMatch(source, destination, request: request)) {
+            matcher.allows(source: source, destination: destination, request: request)) {
           _startNavigation(source, destination, request);
           if (_flightUses(source) && _flightUses(destination)) {
             request.acceptedTargets[source] = source.target;
@@ -412,11 +472,12 @@ class _MorphCoordinator extends ChangeNotifier {
     }
     group.selected = destination;
     _scheduledIncomingEndpoints.remove(destination);
+    destination.visibility.pendingMatch = null;
     destination.preparedTarget = null;
     if (source == null ||
         !identical(source.route, destination.route) ||
         !destination.alternativeMatchAvailable ||
-        !_canMatch(source, destination)) {
+        !matcher.allows(source: source, destination: destination)) {
       _transferOwnershipImmediately(destination);
       return;
     }
@@ -613,19 +674,12 @@ class _MorphCoordinator extends ChangeNotifier {
     bool deferNotification = false,
   }) {
     if (!identical(_flights[flight.tag], flight)) return;
-    final returningToSource = flight.isReturningToSource && !arrived && !returned;
-    final completed = arrived || returned || returningToSource;
-    final winner = returningToSource
-        ? flight.sourceHandle ?? flight.destinationHandle
-        : returned
-        ? flight.destinationHandle
-        : arrived
-        ? flight.destinationHandle
-        : flight.sourceHandle ?? flight.destinationHandle;
-    if (completed) {
-      flight.markCohortCompleted();
-    }
-    final cohortReady = _cohortIsReady(flight.cohort);
+    final completed = arrived || returned || flight.isReturningToSource;
+    final winner = arrived || returned ? flight.destinationHandle : flight.sourceHandle ?? flight.destinationHandle;
+    if (completed) flight.markCohortCompleted();
+    final cohort = flight.cohort;
+    final waitingForPeers = cohort != null && !cohort.isReady;
+    if (!waitingForPeers) cohort?.scheduleRelease();
     if (completed &&
         flight.holdAtEndpoint(
           winner,
@@ -638,11 +692,10 @@ class _MorphCoordinator extends ChangeNotifier {
         arrived: arrived,
         returned: returned,
       );
-      if (cohortReady) _scheduleReadyCohortRelease(flight.cohort);
       notifyListeners();
       return;
     }
-    if (completed && !cohortReady) {
+    if (completed && waitingForPeers) {
       flight.holdForCohort(
         arrived: arrived,
         returned: returned,
@@ -655,7 +708,6 @@ class _MorphCoordinator extends ChangeNotifier {
       );
       return;
     }
-    if (cohortReady) _scheduleReadyCohortRelease(flight.cohort);
     if (flight.holdForDepartingRoute(winner, arrived: arrived, returned: returned)) {
       _invokeCompletionCallbacks(flight, winner, arrived: arrived, returned: returned);
       return;
@@ -732,35 +784,8 @@ class _MorphCoordinator extends ChangeNotifier {
 
   void _flightEnded(_MorphActiveFlight flight) {
     flight.destinationHandle.observer?._endTagFlight(flight);
-    scheduleMicrotask(() {
-      _retireReadyEndpointHandoffs();
-      if (_cohortIsReady(flight.cohort)) {
-        _releaseReadyCohort(flight.cohort);
-      }
-    });
-  }
-
-  bool _cohortIsReady(Object cohort) {
-    for (final flight in _flights.values) {
-      if (identical(flight.cohort, cohort) && flight.blocksCohortCompletion) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  void _scheduleReadyCohortRelease(Object cohort) {
-    scheduleMicrotask(() => _releaseReadyCohort(cohort));
-  }
-
-  void _releaseReadyCohort(Object cohort) {
-    if (!_cohortIsReady(cohort)) return;
-    _flights.values
-        .where(
-          (flight) => identical(flight.cohort, cohort) && flight.heldForCohort,
-        )
-        .toList(growable: false)
-        .forEach(_releaseCohortFlight);
+    flight.cohort?.remove(flight);
+    scheduleMicrotask(_retireReadyEndpointHandoffs);
   }
 
   void _invokeCompletionCallbacks(
@@ -1001,7 +1026,6 @@ class _MorphCoordinator extends ChangeNotifier {
       watchDestination: current.destinationHandle.target.watchDestination,
       onStart: current.destinationHandle.onStart,
       onEnd: current.destinationHandle.onEnd,
-      cohort: _obtainSameFrameCohort(),
       structuralOrder: current.structuralOrder,
       registrationOrder: current.registrationOrder,
       controllerLease: controllerLease,
@@ -1074,7 +1098,6 @@ class _MorphCoordinator extends ChangeNotifier {
       watchDestination: watchDestination,
       onStart: onStart,
       onEnd: onEnd,
-      cohort: _obtainSameFrameCohort(),
       structuralOrder: current.structuralOrder,
       registrationOrder: current.registrationOrder,
       reversibleOriginIdentity: current.reversibleOriginIdentity,
@@ -1131,7 +1154,6 @@ class _MorphCoordinator extends ChangeNotifier {
       watchDestination: watchDestination,
       onStart: onStart,
       onEnd: onEnd,
-      cohort: _obtainSameFrameCohort(),
       structuralOrder: current.structuralOrder,
       registrationOrder: current.registrationOrder,
       controllerLease: controllerLease,
@@ -1266,7 +1288,6 @@ class _MorphCoordinator extends ChangeNotifier {
       watchDestination: current.destinationHandle.target.watchDestination,
       onStart: current.destinationHandle.onStart,
       onEnd: current.destinationHandle.onEnd,
-      cohort: _obtainSameFrameCohort(),
       structuralOrder: current.structuralOrder,
       registrationOrder: current.registrationOrder,
       controllerLease: controllerLease,
@@ -1355,7 +1376,6 @@ class _MorphCoordinator extends ChangeNotifier {
       watchDestination: sourceHandle.target.watchDestination,
       onStart: sourceHandle.onStart,
       onEnd: sourceHandle.onEnd,
-      cohort: _obtainSameFrameCohort(),
       structuralOrder: sourceHandle.structuralOrder ?? sourceHandle.registrationOrder,
       registrationOrder: sourceHandle.registrationOrder,
       reversibleOriginIdentity: kind == MorphFlightKind.sameScreen ? _endpointIdentity(sourceHandle) : null,
@@ -1436,11 +1456,11 @@ class _MorphCoordinator extends ChangeNotifier {
     return lease;
   }
 
-  Object _obtainSameFrameCohort() {
+  _MorphFlightCohort _obtainSameFrameCohort() {
     final existing = _sameFrameCohort;
     if (existing != null) return existing;
 
-    final cohort = Object();
+    final cohort = _MorphFlightCohort();
     _sameFrameCohort = cohort;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (identical(_sameFrameCohort, cohort)) {
@@ -1455,10 +1475,14 @@ class _MorphCoordinator extends ChangeNotifier {
     MorphTarget? target,
     bool reuseSameFrame = false,
     bool routeFlight = false,
+    bool prepareOnly = false,
   }) {
+    final candidate = target ?? endpoint.target;
     try {
       final captured = endpoint.capture(
-        target: target ?? endpoint.target,
+        target: candidate,
+        prepareOnly: prepareOnly,
+        prepared: prepareOnly ? null : matcher.takePrepared(endpoint, target: candidate, routeFlight: routeFlight),
         reuseSameFrame: reuseSameFrame,
         routeFlight: routeFlight,
         settleLayout: !_reconcilingRetainedGesture,
@@ -1565,7 +1589,11 @@ class _MorphCoordinator extends ChangeNotifier {
 
   _MorphActiveFlight? _sharedAncestorFlight(_MorphActiveFlight descendant) {
     final sourceHandle = descendant.sourceHandle;
-    if (sourceHandle == null) return null;
+    if (sourceHandle == null ||
+        sourceHandle.parentEndpoint == null ||
+        descendant.destinationHandle.parentEndpoint == null) {
+      return null;
+    }
 
     final sourceAncestors = <_MorphActiveFlight>{};
     var ancestor = sourceHandle.parentEndpoint;
@@ -1599,7 +1627,7 @@ class _MorphCoordinator extends ChangeNotifier {
     });
     final ownerWasRemoved = expired.contains(_groups[tag]?.owner);
     for (final endpoint in expired) {
-      _unindexTargets(endpoint);
+      matcher.unindex(endpoint);
       endpoint.observer?._request?.forgetEndpoint(endpoint);
       endpoint
         ..releaseDeparture()
@@ -1615,7 +1643,7 @@ class _MorphCoordinator extends ChangeNotifier {
   }
 
   void _removeEndpoint(_MorphEndpointHandle endpoint) {
-    _unindexTargets(endpoint);
+    matcher.unindex(endpoint);
     endpoint.observer?._request?.forgetEndpoint(endpoint);
     final endpoints = _groups[endpoint.tag]?.endpoints;
     endpoints?.remove(endpoint);

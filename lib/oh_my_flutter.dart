@@ -78,6 +78,7 @@ export 'src/widgets/maybe_safe_area/maybe_safe_area.dart'
 export 'src/widgets/morph/morph.dart'
     show
         Morph,
+        MorphContext,
         MorphDescendant,
         MorphDescendantFlightBehavior,
         MorphEndpoint,
@@ -86,7 +87,6 @@ export 'src/widgets/morph/morph.dart'
         MorphFlightConfig,
         MorphFlightDelegate,
         MorphFlightProgress,
-        MorphMatchContext,
         MorphNavigatorObserver,
         MorphNode,
         MorphScope,

@@ -20,7 +20,6 @@ class _MorphActiveFlight {
     required this.watchDestination,
     required this.onStart,
     required this.onEnd,
-    required this.cohort,
     required this.structuralOrder,
     required this.registrationOrder,
     this.reversibleOriginIdentity,
@@ -87,7 +86,7 @@ class _MorphActiveFlight {
   final bool watchDestination;
   final VoidCallback? onStart;
   final VoidCallback? onEnd;
-  final Object cohort;
+  _MorphFlightCohort? cohort;
   final int structuralOrder;
   final int registrationOrder;
   final Object? reversibleOriginIdentity;

@@ -38,7 +38,6 @@ class Morph extends StatefulWidget {
     required this.targets,
     required this.child,
     this.flightConfig = const MorphFlightConfig.auto(),
-    this.canMatch,
     this.onStart,
     this.onEnd,
     this.onReceived,
@@ -51,22 +50,10 @@ class Morph extends StatefulWidget {
   /// Ordered alternatives for matching this visual with another appearance.
   ///
   /// The destination's first usable match wins. One visual can join only one
-  /// flight at a time. Supply a nonempty list of distinct targets, keep the
-  /// target instances stable, and do not mutate the list.
+  /// flight at a time. Use distinct, stable instances and do not mutate
+  /// the list. An empty list opts out of matching. Removing an active
+  /// target lets its flight finish before applying the latest list.
   final List<MorphTarget> targets;
-
-  /// Restricts which connections this appearance may use.
-  ///
-  /// Use this to accept different alternatives at different locations while
-  /// sharing the same targets. The shared [MorphTarget.canMatch] runs first,
-  /// followed by the destination's predicate and then the source's predicate.
-  /// All must approve. Rejection tries the destination's next target.
-  ///
-  /// Keep this synchronous and side-effect-free. An accepted flight retains
-  /// its decision through completion, cancellation, and interruption. Policy
-  /// changes alone do not start or cancel a flight. Exceptions are reported
-  /// through FlutterError and reject the candidate.
-  final bool Function(MorphTarget target, MorphMatchContext match)? canMatch;
 
   /// Widget shown at this location when no transition is running.
   final Widget child;
@@ -99,6 +86,7 @@ class _MorphState extends State<Morph> {
   bool _scopeEnabled = true;
   _MorphVisibilityHandle _visibility = _MorphVisibilityHandle();
   _MorphEndpointHandle? _endpoint;
+  bool _targetsDeferred = false;
   List<MorphTarget> _attachedTargets = const [];
   OverlayState? _overlay;
   ModalRoute<Object?>? _route;
@@ -138,6 +126,7 @@ class _MorphState extends State<Morph> {
     MorphFlightDelegate<Object?>? flightDelegate,
     bool routeFlight = false,
     bool settleLayout = true,
+    bool prepareOnly = false,
   }) {
     final geometry = settleLayout
         ? _readSettledLiveGeometry(routeFlight: routeFlight)
@@ -146,6 +135,7 @@ class _MorphState extends State<Morph> {
     return _resolveEndpoint(
       target: target,
       geometry: geometry,
+      prepareOnly: prepareOnly,
       child: child ?? widget.child,
       flightDelegate: flightDelegate ?? _resolvedFlightDelegate,
     );
@@ -405,13 +395,14 @@ class _MorphState extends State<Morph> {
     required Widget child,
     required MorphFlightDelegate<Object?> flightDelegate,
     bool allowDetachedDescendants = false,
+    bool prepareOnly = false,
     List<_MorphDescendantFlightRecord>? departureRecords,
     int? departureDescendantRevision,
     List<_MorphDescendantFlightRecord>? previousRecords,
     bool pixelRatioChanged = false,
   }) {
     final capturedTransform = Matrix4.copy(geometry.transform);
-    final descendantCapture = _MorphDescendantCapture();
+    final descendantCapture = _MorphDescendantCapture(deferGroups: prepareOnly);
     final endpointContext = MorphEndpointContext._(
       target: target,
       context: context,
@@ -439,6 +430,10 @@ class _MorphState extends State<Morph> {
       axisScale: geometry.axisScale,
     );
     if (descendantCapture.hasRegistrations) {
+      if (prepareOnly) {
+        _MorphDescendantSnapshots.attach(endpoint, capture: descendantCapture);
+        return endpoint;
+      }
       final descendantHandle = _endpoint;
       final reusableDepartureRecords =
           departureRecords != null &&
@@ -462,7 +457,6 @@ class _MorphState extends State<Morph> {
   }
 
   void _attachTargets() {
-    assert(widget.targets.isNotEmpty, 'Morph.targets must not be empty.');
     assert(
       widget.targets.toSet().length == widget.targets.length,
       'Morph.targets must contain distinct target instances.',
@@ -471,16 +465,25 @@ class _MorphState extends State<Morph> {
       _detachTargets();
       return;
     }
+    final endpoint = _endpoint;
+    if (endpoint != null &&
+        !widget.targets.contains(endpoint.target) &&
+        _MorphCoordinator.of(endpoint.overlay)._flightUses(endpoint)) {
+      _targetsDeferred = true;
+      return;
+    }
+    _targetsDeferred = false;
     _attachedTargets = List.unmodifiable(widget.targets);
   }
 
   void _detachTargets() {
+    _targetsDeferred = false;
     _attachedTargets = const [];
   }
 
   void _attach() {
     final overlay = Overlay.maybeOf(context);
-    if (overlay == null) {
+    if (overlay == null || _attachedTargets.isEmpty) {
       _detach();
       return;
     }
@@ -572,42 +575,51 @@ class _MorphState extends State<Morph> {
   @override
   void didUpdateWidget(Morph oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _updateAppearance();
+  }
+
+  void _applyDeferredTargets(_MorphEndpointHandle endpoint) {
+    if (!_targetsDeferred) return;
+    scheduleMicrotask(() {
+      if (!mounted || !_targetsDeferred || !identical(endpoint, _endpoint) || !endpoint.active) return;
+      setState(_updateAppearance);
+    });
+  }
+
+  void _updateAppearance() {
     final previousTargets = _attachedTargets;
     _attachTargets();
-    final retainsTarget = _endpoint == null || _attachedTargets.contains(_endpoint!.target);
-    final replacesAppearance = !previousTargets.any(_attachedTargets.contains);
-    if (!replacesAppearance && !listEquals(previousTargets, _attachedTargets) && _endpoint != null) {
-      _MorphCoordinator.of(_endpoint!.overlay).updateTargets(_endpoint!, _attachedTargets);
-    }
+    if (_targetsDeferred) return;
+    final endpoint = _endpoint;
     final oldDelegate = _resolvedFlightDelegate;
     _resolvedFlightDelegate = _resolveFlightDelegate(widget);
-    _endpoint?.captureChanged();
-    if (retainsTarget && oldDelegate.runtimeType != _resolvedFlightDelegate.runtimeType) {
-      final endpoint = _endpoint;
-      if (endpoint != null) {
-        endpoint.configurationChanged();
-        final coordinator = _MorphCoordinator.of(endpoint.overlay);
-        if (identical(coordinator._groups[endpoint.tag]?.selected, endpoint)) {
-          coordinator._transferOwnershipImmediately(endpoint);
-        }
-      }
-      return;
-    }
-    if (retainsTarget && oldDelegate.runtimeType == _resolvedFlightDelegate.runtimeType) {
-      _endpoint?.configurationChanged();
-      if (_endpoint case final endpoint?) {
-        _MorphCoordinator.of(endpoint.overlay)._scheduleStructuralOrderRefresh();
-      }
+    if (endpoint == null || _attachedTargets.isEmpty) {
+      _attach();
       return;
     }
 
-    if (replacesAppearance) {
-      final departing = _endpoint;
-      if (departing != null) _MorphCoordinator.of(departing.overlay)._captureDeparture(departing);
+    final coordinator = _MorphCoordinator.of(endpoint.overlay);
+    if (!previousTargets.any(_attachedTargets.contains)) {
+      coordinator._captureDeparture(endpoint);
       _detach();
       _attach();
-    } else {
-      _endpoint?.configurationChanged();
+      return;
+    }
+
+    final retainsTarget = _attachedTargets.contains(endpoint.target);
+    if (!listEquals(previousTargets, _attachedTargets)) {
+      coordinator.updateTargets(endpoint: endpoint, targets: _attachedTargets);
+    }
+    endpoint
+      ..captureChanged()
+      ..configurationChanged();
+    if (!retainsTarget) return;
+    if (oldDelegate.runtimeType == _resolvedFlightDelegate.runtimeType) {
+      coordinator._scheduleStructuralOrderRefresh();
+      return;
+    }
+    if (identical(coordinator._groups[endpoint.tag]?.selected, endpoint)) {
+      coordinator._transferOwnershipImmediately(endpoint);
     }
   }
 
@@ -673,7 +685,7 @@ class _MorphState extends State<Morph> {
       onSnapshotSuppressed: _invalidatePresentation,
       shouldSuppressSnapshot: () {
         final endpoint = _endpoint;
-        return endpoint != null && _MorphCoordinator.of(endpoint.overlay)._shouldSuppressSnapshot(endpoint);
+        return endpoint != null && _MorphCoordinator.of(endpoint.overlay).matcher.shouldSuppressSnapshot(endpoint);
       },
       child: ValueListenableBuilder<bool>(
         valueListenable: visibility.tickersEnabled,
@@ -686,13 +698,12 @@ class _MorphState extends State<Morph> {
         child: widget.child,
       ),
     );
-    final endpoint = _endpoint;
-    if (endpoint == null) return endpointBoundary;
+    final endpoint = _endpoint ?? _MorphEndpointScope.maybeOf(context);
     return _MorphEndpointScope(
       endpoint: endpoint,
-      configuredDuration: endpoint.configuredDuration,
-      duration: endpoint.duration,
-      curve: endpoint.curve,
+      configuredDuration: endpoint?.configuredDuration,
+      duration: endpoint?.duration,
+      curve: endpoint?.curve,
       child: endpointBoundary,
     );
   }

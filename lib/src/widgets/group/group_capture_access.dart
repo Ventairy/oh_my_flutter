@@ -95,7 +95,8 @@ final class GroupCaptureAccess {
   }
 
   /// Temporarily suppresses the registered originals without changing layout.
-  static GroupPresentationLease hide(GroupLink link) => GroupPresentationLease._(link);
+  static GroupPresentationLease hide(GroupLink link, {bool Function()? suppressPaint}) =>
+      GroupPresentationLease._(link, suppressPaint: suppressPaint);
 
   /// Paints suppressed group members only for the duration of [paint].
   static T paintSuppressed<T>(Iterable<GroupLink> links, T Function() paint) {

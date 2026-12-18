@@ -81,11 +81,12 @@ class _RenderMorphEndpoint extends RenderProxyBox {
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    if (_snapshotSuppressionDepth > 0 || (_visibility.hidden && !_visibility.paintsWhileHidden)) {
+    final hidden = _visibility.suppressPaint;
+    if (_snapshotSuppressionDepth > 0 || (hidden && !_visibility.paintsWhileHidden)) {
       _clearHiddenOpacityLayer();
       return;
     }
-    if (_visibility.hidden) {
+    if (hidden) {
       final hiddenOpacityLayer = _hiddenOpacityLayer ??= LayerHandle<OpacityLayer>();
       hiddenOpacityLayer.layer = _visibility.paintHiddenGroups(
         () => context.pushOpacity(
