@@ -4,6 +4,59 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_flutter/oh_my_flutter.dart';
 
 void main() {
+  for (final (initial, next) in [
+    (const Duration(days: 1, seconds: 10), const Duration(hours: 23, minutes: 59, seconds: 59)),
+    (const Duration(hours: 1, seconds: 10), const Duration(minutes: 59, seconds: 59)),
+    (const Duration(minutes: 1, seconds: 10), const Duration(seconds: 59)),
+    (const Duration(days: 3, seconds: 10), const Duration(days: 2, hours: 23, minutes: 59, seconds: 59)),
+  ]) {
+    testWidgets('when adapting from $initial, it should first rebuild at $next', (tester) async {
+      await CountdownBuilderTestScene.run(tester, (scene) async {
+        await scene.mount(endsAt: clock.now().add(initial), adaptive: true);
+        await tester.pump(const Duration(seconds: 10));
+        await tester.pump(const Duration(seconds: 1));
+        expect(scene.builds, [initial, next]);
+      });
+    });
+  }
+
+  testWidgets('when adapting through fractional seconds, it should render zero and complete once', (tester) async {
+    await CountdownBuilderTestScene.run(tester, (scene) async {
+      const initial = Duration(milliseconds: 1500);
+      await scene.mount(endsAt: clock.now().add(initial), adaptive: true);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        [scene.builds, scene.completions],
+        [
+          [initial, const Duration(seconds: 1), Duration.zero],
+          [Duration.zero],
+        ],
+      );
+    });
+  });
+
+  testWidgets('when switching to adaptive mode, it should cancel the fixed one-second updates', (tester) async {
+    await CountdownBuilderTestScene.run(tester, (scene) async {
+      final deadline = clock.now().add(const Duration(minutes: 5, seconds: 20));
+      await scene.mount(endsAt: deadline, interval: const Duration(seconds: 1));
+      await scene.mount(endsAt: deadline, adaptive: true);
+      await tester.pump(const Duration(seconds: 10));
+      expect(scene.builds, hasLength(2));
+    });
+  });
+
+  testWidgets('when resuming an adaptive countdown after expiry, it should complete once', (tester) async {
+    await CountdownBuilderTestScene.run(tester, (scene) async {
+      await scene.mount(endsAt: clock.now().add(const Duration(hours: 2)), adaptive: true);
+      tester.binding.handleAppLifecycleStateChanged(.paused);
+      await tester.pump(const Duration(hours: 3));
+      tester.binding.handleAppLifecycleStateChanged(.resumed);
+      await tester.pump();
+      expect(scene.completions, [Duration.zero]);
+    });
+  });
+
   testWidgets('when mounted before the deadline, it should build immediately with the remaining duration', (
     tester,
   ) async {
@@ -97,7 +150,16 @@ class CountdownBuilderTestScene {
 
   final WidgetTester tester;
   final completions = <Duration>[];
-  Duration remaining = Duration.zero;
+  final builds = <Duration>[];
+  Duration get remaining => builds.last;
+
+  void _complete() => completions.add(remaining);
+
+  Widget _build(BuildContext context, Duration value) {
+    builds.add(value);
+    return const SizedBox.shrink();
+  }
+
   Duration secondRemaining = Duration.zero;
 
   static Future<void> run(
@@ -109,20 +171,16 @@ class CountdownBuilderTestScene {
     required DateTime endsAt,
     Duration interval = const Duration(seconds: 5),
     bool showSecond = false,
+    bool adaptive = false,
   }) => tester.pumpWidget(
     Directionality(
       textDirection: .ltr,
       child: Column(
         children: [
-          CountdownBuilder(
-            endsAt: endsAt,
-            updateInterval: interval,
-            onComplete: () => completions.add(remaining),
-            builder: (context, value) {
-              remaining = value;
-              return const SizedBox.shrink();
-            },
-          ),
+          if (adaptive)
+            CountdownBuilder.adaptive(endsAt: endsAt, onComplete: _complete, builder: _build)
+          else
+            CountdownBuilder(endsAt: endsAt, updateInterval: interval, onComplete: _complete, builder: _build),
           if (showSecond)
             CountdownBuilder(
               endsAt: endsAt,

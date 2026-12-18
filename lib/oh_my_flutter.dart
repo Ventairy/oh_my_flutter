@@ -40,6 +40,7 @@ export 'src/exceptions/offline_connection_dio_exception.dart' show OfflineConnec
 export 'src/extensions/color_extension.dart' show ColorExtension;
 export 'src/extensions/date_time_extension/date_time_extension.dart' show DateTimeExtension, TimeAgoFallback;
 export 'src/extensions/double_extension.dart' show DoubleExtension;
+export 'src/extensions/duration_extension.dart' show DurationExtension;
 export 'src/extensions/object_extension.dart' show ObjectExtension;
 export 'src/extensions/oklch_extension.dart' show OklchExtension;
 export 'src/extensions/string_extension.dart' show StringExtension;

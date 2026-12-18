@@ -1,5 +1,8 @@
 ## Unreleased
 
+- Format time left with `Duration.timeRemaining` and use
+  `CountdownBuilder.adaptive` to refresh a countdown as its largest whole
+  unit changes from days to hours, minutes and seconds.
 - Refresh content at regular intervals with `PeriodicBuilder`. Supply an
   optional anchor to align updates with a specific time.
 
