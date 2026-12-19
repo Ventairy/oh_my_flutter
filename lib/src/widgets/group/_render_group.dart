@@ -58,7 +58,8 @@ class _RenderGroup extends RenderProxyBox {
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    if (!_hidden) super.paint(context, offset);
+    if (_hidden && _link._leases.any((lease) => lease._suppressPaint?.call() ?? true)) return;
+    super.paint(context, offset);
   }
 
   @override

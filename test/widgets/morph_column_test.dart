@@ -344,7 +344,7 @@ void main() {
                         children: [
                           if (destination)
                             const Motion(
-                              effect: FadeInMotionEffect(),
+                              effect: .fadeIn(),
                               child: Text(
                                 'Full job description',
                                 key: descriptionKey,
@@ -2306,7 +2306,7 @@ void main() {
                                   )
                                 else
                                   const Motion(
-                                    effect: FadeInMotionEffect(),
+                                    effect: .fadeIn(),
                                     child: Text(
                                       paragraph,
                                       key: ValueKey('shrinking-description'),
@@ -3673,7 +3673,7 @@ void main() {
                 ),
                 if (destination)
                   const Motion(
-                    effect: FadeInMotionEffect(
+                    effect: .fadeIn(
                       duration: Duration(milliseconds: 200),
                     ),
                     child: Text(

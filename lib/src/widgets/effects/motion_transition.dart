@@ -5,13 +5,18 @@ class _MotionTransition extends SingleChildRenderObjectWidget {
   const new({
     required this.applications,
     required super.child,
-  });
+  }) : continuous = null;
+
+  const new continuous({required _ContinuousApplication this.continuous, required super.child})
+    : applications = const [];
+
+  final _ContinuousApplication? continuous;
 
   final List<_MotionApplication> applications;
 
   @override
   _RenderMotionTransition createRenderObject(BuildContext context) {
-    return _RenderMotionTransition(applications: applications);
+    return _RenderMotionTransition(applications: applications, continuous: continuous);
   }
 
   @override
@@ -19,6 +24,6 @@ class _MotionTransition extends SingleChildRenderObjectWidget {
     BuildContext context,
     _RenderMotionTransition renderObject,
   ) {
-    renderObject.applications = applications;
+    renderObject.update(applications: applications, continuous: continuous);
   }
 }

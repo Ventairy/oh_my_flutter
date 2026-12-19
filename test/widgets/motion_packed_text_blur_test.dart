@@ -18,7 +18,7 @@ Future<void> main() async {
             controller: controller,
             startup: MotionStartup.hold,
             stagger: const Duration(milliseconds: 20),
-            effect: const _StaggeredReveal(),
+            effect: const .custom(_StaggeredReveal()),
             child: const Text('ABCD', style: TextStyle(fontSize: 18)),
           ),
         ),
@@ -74,7 +74,7 @@ Future<void> main() async {
                       controller: controller,
                       startup: MotionStartup.hold,
                       stagger: const Duration(milliseconds: 7),
-                      effect: const _StaggeredReveal(),
+                      effect: const .custom(_StaggeredReveal()),
                       child: const Text(
                         'Different edges come into focus',
                         style: TextStyle(fontSize: 18, color: Color(0xFF194973)),
@@ -116,7 +116,7 @@ Future<void> main() async {
             controller: controller,
             startup: MotionStartup.hold,
             stagger: const Duration(milliseconds: 4),
-            effect: const _StaggeredReveal(rotation: 0),
+            effect: const .custom(_StaggeredReveal(rotation: 0)),
             child: const Text('Different edges come into focus', style: TextStyle(fontSize: 18)),
           ),
         ),
@@ -142,7 +142,7 @@ Future<void> main() async {
             controller: controller,
             startup: MotionStartup.hold,
             stagger: const Duration(milliseconds: 20),
-            effect: const _StaggeredReveal(),
+            effect: const .custom(_StaggeredReveal()),
             child: const Text('ABCD', style: TextStyle(fontSize: 18)),
           ),
         ),
@@ -168,7 +168,7 @@ Future<void> main() async {
             controller: controller,
             startup: MotionStartup.hold,
             stagger: const Duration(milliseconds: 7),
-            effect: const _StaggeredReveal(minimumSigma: 12),
+            effect: const .custom(_StaggeredReveal(minimumSigma: 12)),
             child: const Text('Large staggered blur', style: TextStyle(fontSize: 18)),
           ),
         ),
@@ -187,7 +187,7 @@ Future<void> main() async {
   });
 }
 
-class _StaggeredReveal extends MotionEffect {
+class _StaggeredReveal extends MotionEffectDelegate {
   const new({this.minimumSigma = 0, this.rotation = 5});
 
   final double minimumSigma;

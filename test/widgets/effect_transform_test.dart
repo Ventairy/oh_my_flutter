@@ -8,10 +8,18 @@ import 'package:oh_my_flutter/oh_my_flutter.dart';
 
 import 'motion/effects/disintegrate/disintegrate_test_harness.dart';
 
+part 'effect_transform/blur_before_breakup.dart';
+part 'effect_transform/blur_effect.dart';
+part 'effect_transform/delayed_blur.dart';
+part 'effect_transform/growing_blur.dart';
+part 'effect_transform/looping_breakup.dart';
+part 'effect_transform/particle_pulse.dart';
+part 'effect_transform/scale_and_fade_effect.dart';
+
 void main() {
   for (final sigma in [-1.0, double.infinity, double.nan]) {
     testWidgets('when sigma is $sigma, it should reject the configuration', (tester) async {
-      await tester.pumpWidget(_Scene.wrap(Motion(effect: _BlurEffect(sigma), child: _Scene.tile)));
+      await tester.pumpWidget(_Scene.wrap(Motion(effect: .custom(_BlurEffect(sigma)), child: _Scene.tile)));
       expect(tester.takeException(), isAssertionError);
     });
   }
@@ -21,7 +29,11 @@ void main() {
       _Scene.wrap(
         const Motion.list(
           startup: MotionStartup.hold,
-          effects: [_ScaleAndFadeEffect(), _BlurEffect(3), _BlurEffect(4)],
+          effects: [
+            MotionEffect.custom(_ScaleAndFadeEffect()),
+            MotionEffect.custom(_BlurEffect(3)),
+            MotionEffect.custom(_BlurEffect(4)),
+          ],
           child: _Scene.tile,
         ),
       ),
@@ -36,7 +48,7 @@ void main() {
   testWidgets('when a constant blur is rebuilt, it should reuse its layer and filter', (tester) async {
     final controller = MotionController();
     await tester.pumpWidget(
-      _Scene.wrap(Motion(controller: controller, effect: const _BlurEffect(3), child: _Scene.tile)),
+      _Scene.wrap(Motion(controller: controller, effect: const .custom(_BlurEffect(3)), child: _Scene.tile)),
     );
     final layer = tester.layers.whereType<ImageFilterLayer>().single;
     final filter = layer.imageFilter;
@@ -46,7 +58,9 @@ void main() {
   });
 
   testWidgets('when a reveal reaches zero sigma, it should remove the filter layer', (tester) async {
-    await tester.pumpWidget(_Scene.wrap(const Motion(effect: _BlurEffect(4, reveal: true), child: _Scene.tile)));
+    await tester.pumpWidget(
+      _Scene.wrap(const Motion(effect: .custom(_BlurEffect(4, reveal: true)), child: _Scene.tile)),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     final mid = tester.layers.whereType<ImageFilterLayer>().single.imageFilter;
@@ -59,7 +73,7 @@ void main() {
       _Scene.wrap(
         const Motion.list(
           startup: MotionStartup.hold,
-          effects: [_BlurEffect(4), FadeInMotionEffect()],
+          effects: [MotionEffect.custom(_BlurEffect(4)), MotionEffect.fadeIn()],
           child: _Scene.tile,
         ),
       ),
@@ -71,7 +85,7 @@ void main() {
     final key = GlobalKey();
     await tester.pumpWidget(
       _Scene.wrap(
-        const Motion(startup: MotionStartup.hold, effect: _BlurEffect(4), child: _Scene.tile),
+        const Motion(startup: MotionStartup.hold, effect: .custom(_BlurEffect(4)), child: _Scene.tile),
         key: key,
       ),
     );
@@ -84,7 +98,7 @@ void main() {
       _Scene.wrap(
         const Motion.list(
           startup: MotionStartup.hold,
-          effects: [_BlurEffect(5), _ScaleAndFadeEffect()],
+          effects: [MotionEffect.custom(_BlurEffect(5)), MotionEffect.custom(_ScaleAndFadeEffect())],
           child: _Scene.tile,
         ),
       ),
@@ -96,7 +110,7 @@ void main() {
     await tester.pumpWidget(
       _Scene.wrap(
         const Motion.list(
-          effects: [RotateMotionEffect(degrees: 90), _DelayedBlur()],
+          effects: [MotionEffect.rotate(degrees: 90), MotionEffect.custom(_DelayedBlur())],
           child: _Scene.tile,
         ),
       ),
@@ -114,13 +128,13 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final harness = DisintegrateTestHarness(tester);
-    await harness.mount(effect: const _BlurBeforeBreakup(holdBlur: true));
+    await harness.mount(effect: const .custom(_BlurBeforeBreakup(holdBlur: true)));
     await harness.start();
     await tester.pump(const Duration(milliseconds: 80));
     await tester.pump(const Duration(milliseconds: 40));
     final held = await harness.pixels();
     await tester.pumpWidget(const SizedBox.shrink());
-    await harness.mount(effect: const _BlurBeforeBreakup(holdBlur: false));
+    await harness.mount(effect: const .custom(_BlurBeforeBreakup(holdBlur: false)));
     await harness.start();
     await tester.pump(const Duration(milliseconds: 80));
     await tester.pump(const Duration(milliseconds: 40));
@@ -130,8 +144,8 @@ void main() {
   testWidgets('when breakup loops between rendered frames, it should capture the latest blur', (tester) async {
     final harness = DisintegrateTestHarness(tester);
     await harness.mount(
-      effect: const _LoopingBreakup(),
-      effects: const [_GrowingBlur(), _LoopingBreakup()],
+      effect: const .custom(_LoopingBreakup()),
+      effects: const [MotionEffect.custom(_GrowingBlur()), MotionEffect.custom(_LoopingBreakup())],
     );
     await harness.start();
     await tester.pump(const Duration(milliseconds: 10));
@@ -149,7 +163,7 @@ void main() {
         _Scene.wrap(
           TextMotion(
             controller: harness.motionController,
-            effect: _BlurBeforeBreakup(holdBlur: holdBlur),
+            effect: .custom(_BlurBeforeBreakup(holdBlur: holdBlur)),
             startup: MotionStartup.hold,
             stagger: const Duration(milliseconds: 20),
             child: const Text('AB', style: TextStyle(color: Color(0xFF215486), fontSize: 16)),
@@ -173,19 +187,19 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final harness = DisintegrateTestHarness(tester);
-    await harness.mount(effect: const _BlurBeforeBreakup(holdBlur: true));
+    await harness.mount(effect: const .custom(_BlurBeforeBreakup(holdBlur: true)));
     await harness.start();
     await tester.pump(const Duration(milliseconds: 80));
     await tester.pump(const Duration(milliseconds: 40));
     final blurredSource = await harness.pixels();
     await tester.pumpWidget(const SizedBox.shrink());
-    await harness.mount(effect: const _BlurBeforeBreakup(holdBlur: true, blurFirst: false));
+    await harness.mount(effect: const .custom(_BlurBeforeBreakup(holdBlur: true, blurFirst: false)));
     await harness.start();
     await tester.pump(const Duration(milliseconds: 80));
     await tester.pump(const Duration(milliseconds: 40));
     final blurredParticles = await harness.pixels();
     await tester.pumpWidget(const SizedBox.shrink());
-    await harness.mount(effect: const _BlurBeforeBreakup(holdBlur: true, sigma: 0));
+    await harness.mount(effect: const .custom(_BlurBeforeBreakup(holdBlur: true, sigma: 0)));
     await harness.start();
     await tester.pump(const Duration(milliseconds: 80));
     await tester.pump(const Duration(milliseconds: 40));
@@ -196,7 +210,7 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final harness = DisintegrateTestHarness(tester, native: true);
-    await harness.mount(effect: const _ParticlePulse(), overlay: true);
+    await harness.mount(effect: const .custom(_ParticlePulse()), overlay: true);
     final before = await harness.pixels();
     await harness.start();
     await tester.pump(const Duration(milliseconds: 100));
@@ -210,7 +224,7 @@ void main() {
       debugDefaultTargetPlatformOverride = native ? TargetPlatform.iOS : TargetPlatform.macOS;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
       final harness = DisintegrateTestHarness(tester, native: native);
-      await harness.mount(effect: const _ParticlePulse(), overlay: true);
+      await harness.mount(effect: const .custom(_ParticlePulse()), overlay: true);
       await harness.start();
       await tester.pump(const Duration(milliseconds: 100));
       final peak = tester.layers.whereType<ImageFilterLayer>().single.imageFilter;
@@ -254,83 +268,5 @@ abstract final class _Scene {
         image.dispose();
       }
     });
-  }
-}
-
-class _BlurEffect extends MotionEffect {
-  const new(this.sigma, {this.reveal = false}) : super(duration: const Duration(milliseconds: 200));
-
-  final double sigma;
-  final bool reveal;
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform.blur(reveal ? sigma * (1 - progress) : sigma);
-  }
-}
-
-class _ScaleAndFadeEffect extends MotionEffect {
-  const new();
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform
-      ..scale(0.8)
-      ..fade(0.6);
-  }
-}
-
-class _ParticlePulse extends MotionEffect {
-  const new() : super(duration: const Duration(milliseconds: 200));
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform
-      ..disintegrate(progress: progress, direction: const Offset(1, 0))
-      ..blur(16 * progress * (1 - progress));
-  }
-}
-
-class _BlurBeforeBreakup extends MotionEffect {
-  const new({required this.holdBlur, this.blurFirst = true, this.sigma = 4})
-    : super(duration: const Duration(milliseconds: 200));
-
-  final bool holdBlur;
-  final bool blurFirst;
-  final double sigma;
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    final frameSigma = holdBlur || progress <= 0.5 ? sigma : 0.0;
-    if (blurFirst) transform.blur(frameSigma);
-    transform.disintegrate(progress: (progress - 0.35) / 0.65, direction: const Offset(1, 0));
-    if (!blurFirst) transform.blur(frameSigma);
-  }
-}
-
-class _DelayedBlur extends MotionEffect {
-  const new() : super(delay: const Duration(milliseconds: 100), duration: const Duration(milliseconds: 100));
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform.blur(4 * progress);
-  }
-}
-
-class _GrowingBlur extends MotionEffect {
-  const new() : super(duration: const Duration(milliseconds: 200));
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform.blur(6 * progress);
-  }
-}
-
-class _LoopingBreakup extends MotionEffect {
-  const new() : super(duration: const Duration(milliseconds: 100), playback: MotionPlayback.loop);
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform.disintegrate(progress: 0.05 + 0.9 * progress, direction: const Offset(1, 0));
   }
 }

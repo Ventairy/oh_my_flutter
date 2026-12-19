@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:oh_my_flutter/oh_my_flutter.dart';
 
-class TwoBlurredBreakupsEffect extends MotionEffect {
+class TwoBlurredBreakupsEffect extends MotionEffectDelegate {
   const new();
 
   @override

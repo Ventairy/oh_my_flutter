@@ -1,12 +1,6 @@
 part of '../motion.dart';
 
-/// Breaks content into rounded particles that shrink and fade away.
-///
-/// Use [direction] to make the pieces drift, or [Offset.zero] to keep them in
-/// place. Combine this effect with other effects or call
-/// [EffectTransform.disintegrate] from a custom [MotionEffect].
-class DisintegrateMotionEffect extends MotionEffect {
-  /// Creates a disintegration with optional directional movement.
+final class _DisintegrateMotionEffect extends MotionEffectDelegate implements MotionEffect {
   const new({
     required this.direction,
     super.delay,
@@ -17,7 +11,6 @@ class DisintegrateMotionEffect extends MotionEffect {
     super.onEnd,
   });
 
-  /// Travel direction. Magnitude is ignored; zero keeps every piece in place.
   final Offset direction;
 
   @override

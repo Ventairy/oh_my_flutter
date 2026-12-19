@@ -1,5 +1,21 @@
-## Unreleased
+## 0.40.0
 
+- **Breaking:** Choose timed effects with `MotionEffect` factories such as
+  `effect: .shake(...)`. Use `Motion.continuous` for movement that can build
+  up, continue and settle on demand. Move floating and pulse fade to this
+  constructor, rename their cycle `duration` to `period`, and nest them with
+  timed effects. Pass a `MotionEffectDelegate` or `ContinuousMotionEffectDelegate`
+  to `.custom(...)` for [timed](doc/widgets/motion.md#create-a-custom-timed-effect)
+  or [continuous](doc/widgets/motion.md#create-continuous-movement) effects.
+- **Breaking:** Replace matching callbacks on Morph and MorphTarget with
+  `MorphTarget.shouldMorph`. Its `MorphContext` includes both endpoints,
+  their routes and the operation for local and navigation transitions.
+  Omit a target to opt out at one location. Empty lists are supported.
+- Use a control as soon as its Morph route transition settles, even while
+  unrelated elements continue animating. Nested elements finish together.
+- Format time left with `Duration.timeRemaining` and use
+  `CountdownBuilder.adaptive` to refresh a countdown as its largest whole
+  unit changes from days to hours, minutes and seconds.
 - Refresh content at regular intervals with `PeriodicBuilder`. Supply an
   optional anchor to align updates with a specific time.
 

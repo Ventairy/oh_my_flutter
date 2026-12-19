@@ -10,10 +10,10 @@ Future<void> main() async {
   for (final scenario in [
     (
       name: 'stationary',
-      effect: const DisintegrateMotionEffect(direction: Offset.zero, duration: Duration(seconds: 2)),
+      effect: const MotionEffect.disintegrate(direction: Offset.zero, duration: Duration(seconds: 2)),
     ),
-    (name: 'scaled', effect: const ComposedDisintegrateEffect()),
-    (name: 'two_stages', effect: const ComposedDisintegrateEffect(secondStage: true)),
+    (name: 'scaled', effect: const MotionEffect.custom(ComposedDisintegrateEffect())),
+    (name: 'two_stages', effect: const MotionEffect.custom(ComposedDisintegrateEffect(secondStage: true))),
   ]) {
     final motionController = MotionController();
     late ValueNotifier<bool> tickers;

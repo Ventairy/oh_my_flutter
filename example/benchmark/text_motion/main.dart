@@ -37,15 +37,21 @@ class _TextMotionBenchmarkViewState extends State<_TextMotionBenchmarkView> {
   static const String _text = 'Galaxy J5 • 0123456789 • smooth';
   static const TextStyle _style = TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600);
   static const List<MotionEffect> _builtInEffects = <MotionEffect>[
-    FadeInMotionEffect(duration: Duration(milliseconds: 1200), playback: MotionPlayback.loop),
-    MoveMotionEffect(
+    MotionEffect.fadeIn(duration: Duration(milliseconds: 1200), playback: MotionPlayback.loop),
+    MotionEffect.move(
       begin: Offset(0, 6),
       end: Offset.zero,
       duration: Duration(milliseconds: 1200),
       playback: MotionPlayback.loop,
     ),
-    ScaleInMotionEffect(scale: 0.92, duration: Duration(milliseconds: 1200), playback: MotionPlayback.loop),
-    FloatingMotionEffect(distance: 3, duration: Duration(milliseconds: 1200)),
+    MotionEffect.scaleIn(scale: 0.92, duration: Duration(milliseconds: 1200), playback: MotionPlayback.loop),
+    MotionEffect.shake(
+      offset: Offset(0, -3),
+      count: 2,
+      damping: 0,
+      playback: .loop,
+      duration: Duration(milliseconds: 1200),
+    ),
   ];
   final List<FrameTiming> _samples = <FrameTiming>[];
   final List<FrameTiming> _optimizedSteadySamples = <FrameTiming>[];
@@ -95,7 +101,7 @@ class _TextMotionBenchmarkViewState extends State<_TextMotionBenchmarkView> {
             alignment: Alignment.center,
             children: [
               Text(_text, maxLines: 1, style: _style),
-              Motion(effect: FloatingMotionEffect(), child: SizedBox.square(dimension: 20)),
+              Motion.continuous(effect: .floating(), child: SizedBox.square(dimension: 20)),
             ],
           ),
           growable: false,

@@ -35,7 +35,7 @@ abstract final class PopMotionEffectTestHelpers {
     property<double>(tester, 'opacity'),
   );
 
-  static Widget motion({PopMotionEffect effect = const PopMotionEffect(), MotionController? controller}) {
+  static Widget motion({MotionEffect effect = const MotionEffect.pop(), MotionController? controller}) {
     return Motion(
       controller: controller,
       effect: effect,
@@ -45,13 +45,13 @@ abstract final class PopMotionEffectTestHelpers {
 }
 
 void main() {
-  group('PopMotionEffect', () {
+  group('MotionEffect.pop', () {
     test('when using defaults, it should use the agreed entrance configuration', () {
-      const effect = PopMotionEffect();
+      const effect = MotionEffect.pop();
 
       expect(
-        (effect.scale, effect.delay, effect.duration, effect.curve, effect.playback),
-        (0.75, Duration.zero, const Duration(milliseconds: 300), Curves.linear, MotionPlayback.once),
+        (effect.delay, effect.duration, effect.curve, effect.playback),
+        (Duration.zero, const Duration(milliseconds: 300), Curves.linear, MotionPlayback.once),
       );
     });
 
@@ -71,7 +71,7 @@ void main() {
       await tester.pumpWidget(
         PopMotionEffectTestHelpers.app(
           child: PopMotionEffectTestHelpers.motion(
-            effect: const PopMotionEffect(
+            effect: const .pop(
               scale: 0.4,
               duration: Duration(milliseconds: 400),
               curve: Curves.easeIn,
@@ -92,7 +92,7 @@ void main() {
       await tester.pumpWidget(
         PopMotionEffectTestHelpers.app(
           child: PopMotionEffectTestHelpers.motion(
-            effect: const PopMotionEffect(delay: Duration(milliseconds: 100)),
+            effect: const .pop(delay: Duration(milliseconds: 100)),
           ),
         ),
       );
@@ -104,7 +104,7 @@ void main() {
     testWidgets('when using an overshooting curve, it should grow past normal size', (tester) async {
       await tester.pumpWidget(
         PopMotionEffectTestHelpers.app(
-          child: PopMotionEffectTestHelpers.motion(effect: const PopMotionEffect(curve: Curves.easeOutBack)),
+          child: PopMotionEffectTestHelpers.motion(effect: const .pop(curve: Curves.easeOutBack)),
         ),
       );
       await tester.pump(const Duration(milliseconds: 210));
@@ -127,7 +127,7 @@ void main() {
       await tester.pumpWidget(
         PopMotionEffectTestHelpers.app(
           child: const Motion.list(
-            effects: [PopMotionEffect(), ScaleInMotionEffect(scale: 0.5), FadeInMotionEffect()],
+            effects: [MotionEffect.pop(), MotionEffect.scaleIn(scale: 0.5), MotionEffect.fadeIn()],
             child: SizedBox(width: 40, height: 20),
           ),
         ),
@@ -141,7 +141,7 @@ void main() {
       await tester.pumpWidget(
         PopMotionEffectTestHelpers.app(
           child: const TextMotion(
-            effect: PopMotionEffect(),
+            effect: .pop(),
             stagger: Duration(milliseconds: 150),
             child: Text('AB'),
           ),
@@ -169,7 +169,7 @@ void main() {
         PopMotionEffectTestHelpers.app(
           disableAnimations: true,
           child: PopMotionEffectTestHelpers.motion(
-            effect: PopMotionEffect(
+            effect: .pop(
               onStart: () => events.add('start'),
               onEnd: () => events.add('end'),
             ),
@@ -200,7 +200,7 @@ void main() {
 
     for (final scale in [double.nan, double.infinity, double.negativeInfinity]) {
       test('when scale is $scale, it should reject construction', () {
-        expect(() => PopMotionEffect(scale: scale), throwsAssertionError);
+        expect(() => MotionEffect.pop(scale: scale), throwsAssertionError);
       });
     }
   });

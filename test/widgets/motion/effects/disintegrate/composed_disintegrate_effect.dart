@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:oh_my_flutter/oh_my_flutter.dart';
 
-class ComposedDisintegrateEffect extends MotionEffect {
+class ComposedDisintegrateEffect extends MotionEffectDelegate {
   const new({
     this.scaleFirst = false,
     this.secondStage = false,

@@ -8,6 +8,8 @@ import 'package:oh_my_flutter/oh_my_flutter.dart';
 
 import 'disintegrate_test_harness.dart';
 
+part 'large_particle_blur.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final supportsGaussian = ui.ImageFilter.isShaderFilterSupported;
@@ -210,22 +212,11 @@ abstract final class _LargeParticleScene {
   }
 
   static Future<void> mount(DisintegrateTestHarness harness, {Size size = const Size(320, 320)}) => harness.mount(
-    effect: const _LargeParticleBlur(),
+    effect: const .custom(_LargeParticleBlur()),
     canvasSize: const Size(400, 500),
     child: ColoredBox(
       color: const Color(0x80603020),
       child: SizedBox.fromSize(size: size),
     ),
   );
-}
-
-class _LargeParticleBlur extends MotionEffect {
-  const new();
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform
-      ..disintegrate(progress: 0.25, direction: const Offset(1, -0.6))
-      ..blur(2 + 2 * progress);
-  }
 }

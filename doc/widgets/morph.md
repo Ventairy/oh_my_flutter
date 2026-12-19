@@ -100,8 +100,9 @@ missing or incompatible first match allows the next alternative; an accepted
 flight never starts a fallback after completion or cancellation. Without a
 usable match, the content displays normally.
 
-Supply at least one target and do not repeat instances in the
-same list. Keep target instances stable and treat the list as immutable.
+Use an empty list to opt out while keeping the child mounted. Supply distinct,
+stable target instances and treat the list as immutable. If a mounted widget
+drops the active target, its flight finishes before the new list takes effect.
 Reordering affects future matches without restarting an active flight. When
 several arriving visuals compete for a source, earlier registered appearances
 are considered first; the existing appearance-order rules still apply.
@@ -113,39 +114,36 @@ duration and curve. Delegates and callbacks remain on each Morph.
 
 ## Restrict matching
 
-Use `MorphTarget.canMatch` to allow only particular route relationships or
-navigation operations. For example, allow shared flights on push and pop while
-leaving replacement and removal navigation to the ordinary route transition:
+Use `MorphTarget.shouldMorph` to decide whether two appearances can animate
+together. The callback receives a `MorphContext` after layout. Compare the
+bounds, size, transform or delegate properties of `source` and `destination`.
+For example, a toolbar action can change shape in place when both pages put
+it in the same rectangle.
 
 ```dart
-late final target = MorphTarget(
-  tag: widget.item.id,
-  canMatch: (match) =>
-      match.operation == MorphMatchOperation.push ||
-      match.operation == MorphMatchOperation.pop,
+final stationaryAction = MorphTarget(
+  tag: 'toolbar-action',
+  shouldMorph: (context) =>
+      (context.operation == MorphMatchOperation.push ||
+          context.operation == MorphMatchOperation.pop) &&
+      context.source.bounds == context.destination.bounds,
 );
 ```
 
-The shared target checks each proposed pair once. A rejected
-candidate allows the next destination target to be considered. Approval still
-requires compatible, available endpoints. Exceptions are reported through
-Flutter's error reporting and reject that candidate.
+The target checks each proposed pair once. Returning `false` allows the
+destination's next alternative. Exceptions are reported through Flutter's
+error reporting and reject that candidate. Approval still requires usable
+visuals. Keep delegate properties inexpensive, as they also run for rejected
+pairs.
 
-Use `Morph.canMatch` when a particular appearance needs narrower rules than
-its shared targets. It receives the candidate target and the same match context:
+To opt out at one location, omit the target at that location.
 
 ```dart
 Morph(
-  targets: [previewTarget, itemTarget],
-  canMatch: (target, match) =>
-      target != previewTarget || match.operation == MorphMatchOperation.push,
+  targets: [if (canPreview) previewTarget, itemTarget],
   child: const Text('Preview item'),
 )
 ```
-
-The shared target's policy runs first, then the destination appearance's policy,
-then the source appearance's policy. All must approve. A restriction on one
-appearance does not change how other appearances use that target.
 
 `sourceRoute` and `destinationRoute` are the actual Flutter routes. On pop, the
 page being left is the source and the revealed route is the destination. A
@@ -265,6 +263,11 @@ delegate defines its own interpolation and child transitions instead.
 An enabled button can receive a tap at its moving position. When automatic
 content switches, taps start using the arriving button's action. Hidden
 appearances and snapshot descendants do not receive taps.
+
+An independent control on the arriving page can receive taps as soon as
+its transition settles, even if another element is still moving. When a
+control and its icon are nested Morphs on both pages, the control waits
+for both transitions to finish before it handles taps in its usual place.
 
 If your custom flight or `childTransition` uses opacity to hide a control,
 wrap that control in `IgnorePointer` while it is invisible. Flutter opacity

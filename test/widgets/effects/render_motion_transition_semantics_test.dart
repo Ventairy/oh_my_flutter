@@ -17,7 +17,7 @@ void main() {
     excluding: excluding,
     child: Motion.driven(
       progress: progress,
-      effect: const _MoveBlur(),
+      effect: const .custom(_MoveBlur()),
       child: Semantics(
         key: const ValueKey('moving label'),
         label: 'moving label',
@@ -79,7 +79,7 @@ void main() {
   });
 }
 
-class _MoveBlur extends MotionEffect {
+class _MoveBlur extends MotionEffectDelegate {
   const new();
 
   @override

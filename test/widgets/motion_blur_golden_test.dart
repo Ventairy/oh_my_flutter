@@ -45,27 +45,27 @@ Future<void> _testBlurFrames() async {
                     Motion(
                       controller: controller,
                       startup: MotionStartup.hold,
-                      effect: const _Pulse(),
+                      effect: const .custom(_Pulse()),
                       child: const ColoredBox(color: Color(0xFF204C70), child: SizedBox(width: 120, height: 34)),
                     ),
                     TextMotion(
                       controller: controller,
                       startup: MotionStartup.hold,
                       stagger: const Duration(milliseconds: 100),
-                      effect: const _Pulse(),
+                      effect: const .custom(_Pulse()),
                       child: const Text('FOCUS', style: TextStyle(fontSize: 28, color: Color(0xFF204C70))),
                     ),
                     TextMotion(
                       controller: controller,
                       startup: MotionStartup.hold,
                       stagger: const Duration(milliseconds: 70),
-                      effect: const _Pulse(particles: true),
+                      effect: const .custom(_Pulse(particles: true)),
                       child: const Text('FOCUS', style: TextStyle(fontSize: 28, color: Color(0xFF285625))),
                     ),
                     Motion(
                       controller: controller,
                       startup: MotionStartup.hold,
-                      effect: const _Pulse(particles: true),
+                      effect: const .custom(_Pulse(particles: true)),
                       child: const ColoredBox(color: Color(0xFF285625), child: SizedBox(width: 120, height: 34)),
                     ),
                   ],
@@ -88,7 +88,7 @@ Future<void> _testBlurFrames() async {
   }
 }
 
-class _Pulse extends MotionEffect {
+class _Pulse extends MotionEffectDelegate {
   const new({this.particles = false}) : super(duration: const Duration(milliseconds: 400));
 
   final bool particles;

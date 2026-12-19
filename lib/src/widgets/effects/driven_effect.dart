@@ -1,7 +1,7 @@
 part of '../motion/motion.dart';
 
 /// A reusable effect whose timing is owned by an external animation.
-abstract class DrivenEffect extends MotionEffect {
+abstract class DrivenEffect extends MotionEffectDelegate implements MotionEffect {
   /// Set [boundedByEndpoints] only when no intermediate frame can extend
   /// beyond the combined bounds of the first and last frames.
   new({

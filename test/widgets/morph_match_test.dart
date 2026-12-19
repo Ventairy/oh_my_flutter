@@ -44,7 +44,7 @@ void main() {
   }
 
   for (final navigation in [false, true]) {
-    for (final policy in ['accept', 'reject-source', 'reject-destination', 'fallback', 'missing']) {
+    for (final policy in ['accept', 'reject', 'fallback', 'missing']) {
       testWidgets('when $policy matches with navigation=$navigation, it should resolve first-paint visibility', (
         tester,
       ) async {
@@ -52,12 +52,19 @@ void main() {
         final decisions = <String>[];
         final target = MorphTarget(
           tag: 'first-paint',
-          canMatch: (_) {
+          shouldMorph: (_) {
             decisions.add('contract');
-            return policy != 'reject-source' && policy != 'reject-destination';
+            return policy != 'reject';
           },
         );
-        final source = visual([target]);
+        final rejected = MorphTarget(
+          tag: 'rejected',
+          shouldMorph: (_) {
+            decisions.add('reject');
+            return false;
+          },
+        );
+        final source = visual([if (policy == 'fallback') rejected, target]);
         final incoming = ValueNotifier<Widget>(const SizedBox.shrink());
         addTearDown(incoming.dispose);
         final navigatorKey = GlobalKey<NavigatorState>();
@@ -80,7 +87,7 @@ void main() {
         final destination = Center(
           child: Morph(
             targets: [
-              if (policy == 'fallback') MorphTarget(tag: 'missing'),
+              if (policy == 'fallback') rejected,
               if (policy == 'missing') MorphTarget(tag: 'unmatched') else target,
             ],
             flightConfig: const MorphFlightConfig.custom(MorphTargetsTestDelegate()),
@@ -103,7 +110,11 @@ void main() {
           (paints, decisions.join(',')),
           (
             policy == 'accept' || policy == 'fallback' ? 0 : 1,
-            policy == 'missing' ? '' : 'contract',
+            switch (policy) {
+              'missing' => '',
+              'fallback' => 'reject,contract',
+              _ => 'contract',
+            },
           ),
         );
         await tester.pumpAndSettle();
@@ -116,7 +127,7 @@ void main() {
     var starts = 0;
     final incoming = ValueNotifier<Widget>(const SizedBox.shrink());
     addTearDown(incoming.dispose);
-    final targetUnavailable = MorphTarget(tag: 'unavailable', canMatch: (_) => true);
+    final targetUnavailable = MorphTarget(tag: 'unavailable', shouldMorph: (_) => true);
     await mount(
       tester,
       Stack(
@@ -140,11 +151,13 @@ void main() {
     expect((paints > 0, starts, error.toString().contains('usable layout')), (true, 0, true));
   });
 
-  testWidgets('when the shared contract rejects, it should avoid capture and callbacks', (tester) async {
+  testWidgets('when the shared contract rejects, it should resolve properties without starting a flight', (
+    tester,
+  ) async {
     final events = <String>[];
     final targetA = MorphTarget(
       tag: 'a',
-      canMatch: (_) {
+      shouldMorph: (_) {
         events.add('contract');
         return false;
       },
@@ -168,15 +181,15 @@ void main() {
       ),
     );
     await advance(tester);
-    expect(events, ['contract']);
+    expect(events, ['capture', 'capture', 'contract']);
     await tester.pumpAndSettle();
   });
 
   testWidgets('when the shared contract approves, it should receive the route context once', (tester) async {
-    final contexts = <(String, MorphMatchContext)>[];
+    final contexts = <(String, MorphContext)>[];
     final targetA = MorphTarget(
       tag: 'a',
-      canMatch: (match) {
+      shouldMorph: (match) {
         contexts.add(('source', match));
         return true;
       },
@@ -217,7 +230,7 @@ void main() {
       final observer = MorphNavigatorObserver();
       final targetA = MorphTarget(
         tag: 'a',
-        canMatch: (_) {
+        shouldMorph: (_) {
           if (throws) throw StateError('predicate failed');
           return false;
         },
@@ -247,10 +260,10 @@ void main() {
 
   testWidgets('when popping after push, it should check current policy with reversed routes', (tester) async {
     var allow = true;
-    final contexts = <MorphMatchContext>[];
+    final contexts = <MorphContext>[];
     final targetA = MorphTarget(
       tag: 'a',
-      canMatch: (match) {
+      shouldMorph: (match) {
         contexts.add(match);
         return allow;
       },
@@ -280,10 +293,10 @@ void main() {
 
   for (final operation in ['pushReplacement', 'replace', 'remove', 'pushAndRemoveUntil']) {
     testWidgets('when using $operation, it should report the observed top-route operation', (tester) async {
-      final contexts = <MorphMatchContext>[];
+      final contexts = <MorphContext>[];
       final target = MorphTarget(
         tag: 'a',
-        canMatch: (match) {
+        shouldMorph: (match) {
           contexts.add(match);
           return true;
         },
@@ -318,10 +331,10 @@ void main() {
 
   for (final standalone in [false, true]) {
     testWidgets('when matching locally standalone=$standalone, it should report enclosing routes', (tester) async {
-      final contexts = <MorphMatchContext>[];
+      final contexts = <MorphContext>[];
       final targetA = MorphTarget(
         tag: 'a',
-        canMatch: (match) {
+        shouldMorph: (match) {
           contexts.add(match);
           return false;
         },
@@ -371,11 +384,11 @@ void main() {
     testWidgets('when a Back gesture commit=$commit changes direction, it should retain its eligibility', (
       tester,
     ) async {
-      final contexts = <MorphMatchContext>[];
+      final contexts = <MorphContext>[];
       var allow = true;
       final targetA = MorphTarget(
         tag: 'a',
-        canMatch: (match) {
+        shouldMorph: (match) {
           contexts.add(match);
           return allow;
         },
@@ -413,13 +426,13 @@ void main() {
     });
   }
 
-  testWidgets('when replacing a child in place, it should not consult canMatch', (tester) async {
+  testWidgets('when replacing a child in place, it should not consult shouldMorph', (tester) async {
     var checks = 0;
     var version = 0;
     late StateSetter update;
     final target = MorphTarget(
       tag: 'a',
-      canMatch: (_) {
+      shouldMorph: (_) {
         checks++;
         return false;
       },
@@ -446,10 +459,10 @@ void main() {
   });
 
   testWidgets('when a pop is vetoed, it should not propose a return match', (tester) async {
-    final contexts = <MorphMatchContext>[];
+    final contexts = <MorphContext>[];
     final targetA = MorphTarget(
       tag: 'a',
-      canMatch: (match) {
+      shouldMorph: (match) {
         contexts.add(match);
         return true;
       },
@@ -473,11 +486,11 @@ void main() {
   });
 
   testWidgets('when the observer cannot identify a top change, it should report unknown', (tester) async {
-    final contexts = <MorphMatchContext>[];
+    final contexts = <MorphContext>[];
     final observer = MorphNavigatorObserver();
     final targetA = MorphTarget(
       tag: 'a',
-      canMatch: (match) {
+      shouldMorph: (match) {
         contexts.add(match);
         return false;
       },
@@ -504,7 +517,7 @@ void main() {
     final operations = <MorphMatchOperation>[];
     final target = MorphTarget(
       tag: 'a',
-      canMatch: (match) {
+      shouldMorph: (match) {
         operations.add(match.operation);
         return true;
       },
@@ -529,14 +542,14 @@ void main() {
     final observer = MorphNavigatorObserver();
     final targetA = MorphTarget(
       tag: 'a',
-      canMatch: (_) {
+      shouldMorph: (_) {
         checks++;
         return allow;
       },
     );
     final targetB = MorphTarget(
       tag: 'b',
-      canMatch: (_) {
+      shouldMorph: (_) {
         fallbackChecks++;
         return true;
       },
@@ -572,7 +585,7 @@ void main() {
 
   testWidgets('when a rapid pop rejects, it should interrupt the push without replaying an entrance', (tester) async {
     var starts = 0;
-    final targetA = MorphTarget(tag: 'a', canMatch: (match) => match.operation == MorphMatchOperation.push);
+    final targetA = MorphTarget(tag: 'a', shouldMorph: (match) => match.operation == MorphMatchOperation.push);
     final navigator = await mount(
       tester,
       visual([

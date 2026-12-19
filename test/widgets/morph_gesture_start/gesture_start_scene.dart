@@ -40,7 +40,7 @@ class GestureStartScene {
   final parentTarget = MorphTarget(tag: #parent);
   final sourceAlternative = MorphTarget(tag: #sourceAlternative);
   final destinationAlternative = MorphTarget(tag: #destinationAlternative);
-  late final target = MorphTarget(tag: #button, canMatch: (_) => acceptMatch, duration: duration);
+  late final target = MorphTarget(tag: #button, shouldMorph: (_) => acceptMatch, duration: duration);
 
   Future<void> open(WidgetTester tester) async {
     tester.view.physicalSize = const Size(400, 700);

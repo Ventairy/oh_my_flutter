@@ -4,6 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_flutter/oh_my_flutter.dart';
 
+part 'effect_bounds/aliased_blur_effect.dart';
+part 'effect_bounds/aliased_motion_effect.dart';
+part 'effect_bounds/aliased_scale_motion_effect.dart';
+part 'effect_bounds/bounded_motion_effect.dart';
+part 'effect_bounds/sampled_motion_effect.dart';
+part 'effect_bounds/underdeclared_motion_effect.dart';
+
 Widget _testApp(MotionEffect effect) {
   return MaterialApp(
     home: Scaffold(
@@ -59,12 +66,12 @@ void main() {
     });
 
     testWidgets('when a custom effect declares a brief blur, it should reserve the halo', (tester) async {
-      await tester.pumpWidget(_testApp(const _AliasedBlurEffect()));
+      await tester.pumpWidget(_testApp(const MotionEffect.custom(_AliasedBlurEffect())));
       expect(_transitionRenderBox(tester).paintBounds, const Rect.fromLTRB(-12, -12, 52, 32));
     });
 
     test('when an effect omits bounds, it should expose null', () {
-      const effect = _SampledMotionEffect();
+      const effect = MotionEffect.custom(_SampledMotionEffect());
 
       expect(effect.bounds, isNull);
     });
@@ -72,7 +79,7 @@ void main() {
     testWidgets(
       'when a custom oscillating effect declares bounds, it should include unsampled peaks',
       (tester) async {
-        await tester.pumpWidget(_testApp(const _AliasedMotionEffect()));
+        await tester.pumpWidget(_testApp(const MotionEffect.custom(_AliasedMotionEffect())));
 
         expect(
           _transitionRenderBox(tester).paintBounds,
@@ -85,7 +92,7 @@ void main() {
       'when a custom scaling effect declares bounds, it should include unsampled growth',
       (tester) async {
         await tester.pumpWidget(
-          _testApp(const _AliasedScaleMotionEffect()),
+          _testApp(const MotionEffect.custom(_AliasedScaleMotionEffect())),
         );
 
         expect(
@@ -99,7 +106,7 @@ void main() {
       'when sampling finds a larger extent, it should expand declared bounds',
       (tester) async {
         await tester.pumpWidget(
-          _testApp(const _UnderdeclaredMotionEffect()),
+          _testApp(const MotionEffect.custom(_UnderdeclaredMotionEffect())),
         );
 
         expect(
@@ -141,7 +148,7 @@ void main() {
         tester,
       ) async {
         await tester.pumpWidget(
-          _testApp(_BoundedMotionEffect(bounds)),
+          _testApp(MotionEffect.custom(_BoundedMotionEffect(bounds))),
         );
 
         expect(tester.takeException(), isA<AssertionError>());
@@ -160,82 +167,4 @@ void main() {
       });
     }
   });
-}
-
-class _SampledMotionEffect extends MotionEffect {
-  const new();
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform.translate(x: progress * 20, y: 0);
-  }
-}
-
-class _AliasedMotionEffect extends MotionEffect {
-  const new();
-
-  @override
-  EffectBounds get bounds => const EffectBounds(
-    minimumOffset: Offset(-20, 0),
-    maximumOffset: Offset(20, 0),
-  );
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform.translate(
-      x: math.sin(progress * math.pi * 64) * 20,
-      y: 0,
-    );
-  }
-}
-
-class _UnderdeclaredMotionEffect extends MotionEffect {
-  const new();
-
-  @override
-  EffectBounds get bounds => const EffectBounds(
-    minimumOffset: Offset(-2, 0),
-    maximumOffset: Offset(2, 0),
-  );
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform.translate(x: progress * 20, y: 0);
-  }
-}
-
-class _AliasedScaleMotionEffect extends MotionEffect {
-  const new();
-
-  @override
-  EffectBounds get bounds => const EffectBounds(maximumScale: 2);
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform.scale(1 + math.sin(progress * math.pi * 64));
-  }
-}
-
-class _BoundedMotionEffect extends MotionEffect {
-  const new(this._bounds);
-
-  final EffectBounds _bounds;
-
-  @override
-  EffectBounds get bounds => _bounds;
-
-  @override
-  void apply(double progress, EffectTransform transform) {}
-}
-
-class _AliasedBlurEffect extends MotionEffect {
-  const new();
-
-  @override
-  EffectBounds get bounds => const EffectBounds(maximumBlurSigma: 4);
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    if (progress > 0.1 && progress < 0.101) transform.blur(4);
-  }
 }

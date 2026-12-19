@@ -126,7 +126,7 @@ class _PreparedArtworkState extends State<PreparedArtwork> {
   Widget build(BuildContext context) => Motion(
     controller: _motion,
     startup: MotionStartup.hold,
-    effect: const PopMotionEffect(),
+    effect: const .pop(),
     child: Contour(
       controller: _contour,
       prepareWhenHidden: true,

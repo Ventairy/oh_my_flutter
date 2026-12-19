@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
+import 'package:oh_my_flutter/src/extensions/duration_extension.dart';
 
 /// Builds UI with the time left before a deadline, such as a resend cooldown.
 ///
@@ -18,12 +19,30 @@ class CountdownBuilder extends StatefulWidget {
     required this.builder,
     this.onComplete,
     super.key,
-  });
+  }) : _adaptive = false;
+
+  /// Updates a countdown when its largest whole day, hour, minute or second changes.
+  ///
+  /// Use [DurationExtension.timeRemaining] with all four units for matching
+  /// labels. For a custom display such as total minutes, use the fixed interval
+  /// constructor instead. The builder still receives the full remaining duration.
+  const new adaptive({
+    required this.endsAt,
+    required this.builder,
+    this.onComplete,
+    super.key,
+  }) : _adaptive = true,
+       updateInterval = const Duration(seconds: 1);
+
+  final bool _adaptive;
 
   /// The deadline at which the remaining duration becomes zero.
   final DateTime endsAt;
 
   /// The positive interval between updates measured backward from [endsAt].
+  ///
+  /// For [CountdownBuilder.adaptive] this is the one-second display resolution.
+  /// Updates can be farther apart while a larger unit is displayed.
   ///
   /// The first update can arrive sooner than this interval. The final update
   /// is scheduled for [endsAt] even when less than one interval remains.
@@ -78,18 +97,34 @@ class _CountdownBuilderState extends State<CountdownBuilder> with WidgetsBinding
       return;
     }
 
-    final remainingMicros = remaining.inMicroseconds;
-    final intervalMicros = widget.updateInterval.inMicroseconds;
-    // Sample just after the boundary. If the clock is unchanged, wait a full interval.
-    final nextUpdateMicros = fromTimer && remaining == previousRemaining
-        ? intervalMicros
-        : remainingMicros % intervalMicros + 1;
-    final delayMicros = remainingMicros <= intervalMicros ? remainingMicros : nextUpdateMicros;
-    _updateTimer = Timer(Duration(microseconds: delayMicros), () {
+    final delay = widget._adaptive
+        ? _adaptiveDelay()
+        : _fixedDelay(clockUnchanged: fromTimer && remaining == previousRemaining);
+    _updateTimer = Timer(delay, () {
       final previousRemaining = _remaining;
       _readDeadline(fromTimer: true);
       if (_remaining != previousRemaining) setState(() {});
     });
+  }
+
+  Duration _adaptiveDelay() {
+    final displayed = _remaining.timeRemaining(
+      onDays: (days) => Duration(days: days),
+      onHours: (hours) => Duration(hours: hours),
+      onMinutes: (minutes) => Duration(minutes: minutes),
+      onSeconds: (seconds) => Duration(seconds: seconds),
+    );
+    // With seconds rounded up, the label changes one second below the displayed value.
+    return _remaining - (displayed - widget.updateInterval);
+  }
+
+  Duration _fixedDelay({required bool clockUnchanged}) {
+    final remainingMicros = _remaining.inMicroseconds;
+    final intervalMicros = widget.updateInterval.inMicroseconds;
+    // Sample just after the boundary. If the clock is unchanged, wait a full interval.
+    final nextUpdateMicros = clockUnchanged ? intervalMicros : remainingMicros % intervalMicros + 1;
+    final delayMicros = remainingMicros <= intervalMicros ? remainingMicros : nextUpdateMicros;
+    return Duration(microseconds: delayMicros);
   }
 
   @override
@@ -103,7 +138,9 @@ class _CountdownBuilderState extends State<CountdownBuilder> with WidgetsBinding
   void didUpdateWidget(covariant CountdownBuilder oldWidget) {
     super.didUpdateWidget(oldWidget);
     final isNewDeadline = !widget.endsAt.isAtSameMomentAs(oldWidget.endsAt);
-    if (isNewDeadline || widget.updateInterval != oldWidget.updateInterval) _readDeadline(isNewDeadline: isNewDeadline);
+    if (isNewDeadline || widget._adaptive != oldWidget._adaptive || widget.updateInterval != oldWidget.updateInterval) {
+      _readDeadline(isNewDeadline: isNewDeadline);
+    }
   }
 
   @override

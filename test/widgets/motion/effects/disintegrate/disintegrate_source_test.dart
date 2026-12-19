@@ -14,7 +14,7 @@ void main() {
         final harness = DisintegrateTestHarness(tester);
         await harness.mount(
           overlay: overlay,
-          effect: const HeldTransformDisintegrateEffect(),
+          effect: const .custom(HeldTransformDisintegrateEffect()),
           child: const SizedBox(key: ValueKey('source'), width: 120, height: 80),
         );
         expect(tester.getRect(find.byKey(const ValueKey('source'))).width, 60);
@@ -28,7 +28,7 @@ void main() {
     final size = ValueNotifier(Size.zero);
     addTearDown(size.dispose);
     await harness.mount(
-      effect: const ConfiguredDisintegrateEffect(progress: 0.5),
+      effect: const .custom(ConfiguredDisintegrateEffect(progress: 0.5)),
       child: ValueListenableBuilder<Size>(
         valueListenable: size,
         builder: (context, value, child) => SizedBox.fromSize(size: value, child: child),

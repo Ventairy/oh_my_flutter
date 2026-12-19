@@ -6939,7 +6939,9 @@ void main() {
     testWidgets(
       'when alternatives differ, only the selected target should watch the destination',
       (tester) async {
+        late MorphTarget selectedTarget;
         final watchedTarget = MorphTarget(
+          shouldMorph: (context) => identical(context.target, selectedTarget),
           tag: 'watched-alternative',
           duration: const Duration(milliseconds: 400),
           curve: Curves.linear,
@@ -6951,12 +6953,11 @@ void main() {
           curve: Curves.linear,
         );
 
-        for (final selectedTarget in [watchedTarget, unwatchedTarget]) {
+        for (selectedTarget in [watchedTarget, unwatchedTarget]) {
           final destinationOffset = ValueNotifier<double>(200);
           final captures = <_TestProperties>[];
           final flights = <MorphFlight<_TestProperties>>[];
           addTearDown(destinationOffset.dispose);
-          bool selects(MorphTarget candidate, MorphMatchContext _) => identical(candidate, selectedTarget);
           final targets = [watchedTarget, unwatchedTarget];
 
           await tester.pumpWidget(
@@ -6964,7 +6965,6 @@ void main() {
               source: Morph(
                 key: ValueKey('alternative-source-${selectedTarget.tag}'),
                 targets: targets,
-                canMatch: selects,
                 flightConfig: .custom(
                   _TestFlightDelegate(
                     Colors.red,
@@ -6985,7 +6985,6 @@ void main() {
                     'alternative-destination-${selectedTarget.tag}',
                   ),
                   targets: targets,
-                  canMatch: selects,
                   flightConfig: .custom(
                     _TestFlightDelegate(
                       Colors.blue,

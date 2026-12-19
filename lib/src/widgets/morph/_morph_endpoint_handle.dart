@@ -389,7 +389,13 @@ class _MorphEndpointHandle {
     bool reuseSameFrame = false,
     bool routeFlight = false,
     bool settleLayout = true,
+    bool prepareOnly = false,
+    MorphEndpoint<Object?>? prepared,
   }) {
+    if (prepareOnly) {
+      if (!active || !owner.mounted) return _departureEndpoints[target];
+      return owner._capture(target: target, routeFlight: routeFlight, settleLayout: settleLayout, prepareOnly: true);
+    }
     final sameFrameEndpoint = _sameFrameEndpoint;
     if (reuseSameFrame &&
         _sameFrameRouteFlight == routeFlight &&
@@ -398,12 +404,22 @@ class _MorphEndpointHandle {
       return sameFrameEndpoint;
     }
     if (active && owner.mounted) {
-      final capturedEndpoint = owner._capture(target: target, routeFlight: routeFlight, settleLayout: settleLayout);
+      final capturedEndpoint =
+          prepared ?? owner._capture(target: target, routeFlight: routeFlight, settleLayout: settleLayout);
+      if (prepared != null) {
+        final capture = _MorphDescendantSnapshots.captureOf(prepared);
+        if (capture != null) {
+          capture.captureGroups();
+          if (!capture.groupsReady) return null;
+          capture.replaceRecords(_captureDescendants());
+        }
+      }
       if (capturedEndpoint != null) {
         _cacheCapture(target, capturedEndpoint, routeFlight: routeFlight);
       }
     }
     if (identical(_cachedTarget, target) && _cachedRouteFlight == routeFlight) return _cachedEndpoint;
+    if (!owner.mounted) return _departureEndpoints[target];
     if (routeFlight) {
       return owner._captureLastPainted(
         target: target,

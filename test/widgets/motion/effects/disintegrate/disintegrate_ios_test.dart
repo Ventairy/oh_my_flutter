@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:oh_my_flutter/oh_my_flutter.dart';
 
 import 'disintegrate_test_harness.dart';
 
@@ -13,7 +12,7 @@ void main() {
     final harness = DisintegrateTestHarness(tester, native: true)..firstFrame = Completer<Object?>();
     var starts = 0;
     await harness.mount(
-      effect: DisintegrateMotionEffect(direction: Offset.zero, onStart: () => starts++),
+      effect: .disintegrate(direction: Offset.zero, onStart: () => starts++),
     );
     await harness.start();
     final pending = (starts, find.byType(Texture).evaluate().length);
@@ -34,7 +33,7 @@ void main() {
     final harness = DisintegrateTestHarness(tester);
     var finishes = 0;
     await harness.mount(
-      effect: DisintegrateMotionEffect(direction: Offset.zero, onEnd: () => finishes++),
+      effect: .disintegrate(direction: Offset.zero, onEnd: () => finishes++),
     );
     await harness.start();
     await tester.pump(const Duration(milliseconds: 350));
@@ -51,7 +50,7 @@ void main() {
     final harness = DisintegrateTestHarness(tester, native: true)..firstFrame = Completer<Object?>();
     var starts = 0;
     await harness.mount(
-      effect: DisintegrateMotionEffect(direction: Offset.zero, onStart: () => starts++),
+      effect: .disintegrate(direction: Offset.zero, onStart: () => starts++),
     );
     await harness.start();
     await tester.pumpWidget(const SizedBox.shrink());
@@ -68,7 +67,7 @@ void main() {
       final harness = DisintegrateTestHarness(tester, native: true, nativeReady: false);
       var finishes = 0;
       await harness.mount(
-        effect: DisintegrateMotionEffect(direction: Offset.zero, onEnd: () => finishes++),
+        effect: .disintegrate(direction: Offset.zero, onEnd: () => finishes++),
       );
       await harness.start();
       await tester.pump(const Duration(milliseconds: 350));

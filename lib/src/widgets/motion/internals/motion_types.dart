@@ -38,3 +38,5 @@ typedef _TextMotionLayout = ({
   TextBaseline baseline,
   double devicePixelRatio,
 });
+
+typedef _ContinuousApplication = ({_ContinuousMotionTimeline timeline, ContinuousMotionEffect effect});

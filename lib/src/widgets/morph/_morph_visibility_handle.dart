@@ -21,10 +21,12 @@ class _MorphVisibilityHandle extends ChangeNotifier {
     });
     if (!_hidden) return;
     for (final group in _contentGroups) {
-      _groupPresentations.putIfAbsent(group, () => GroupCaptureAccess.hide(group));
+      _groupPresentations.putIfAbsent(group, () => GroupCaptureAccess.hide(group, suppressPaint: () => suppressPaint));
     }
   }
 
+  bool Function()? pendingMatch;
+  bool get suppressPaint => _hidden && (pendingMatch?.call() ?? true);
   bool get hidden => _hidden;
 
   bool get hasContentGroups => _contentGroups.isNotEmpty;

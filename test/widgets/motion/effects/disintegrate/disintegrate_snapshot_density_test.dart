@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:oh_my_flutter/oh_my_flutter.dart';
 
 import 'configured_disintegrate_effect.dart';
 import 'disintegrate_test_harness.dart';
@@ -16,7 +15,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       final harness = DisintegrateTestHarness(tester, native: true);
       await harness.mount(
-        effect: const DisintegrateMotionEffect(direction: Offset(1, -1)),
+        effect: const .disintegrate(direction: Offset(1, -1)),
         child: const ColoredBox(color: Color(0x80808080), child: SizedBox(width: 200, height: 48)),
       );
       await harness.start();
@@ -46,7 +45,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       final harness = DisintegrateTestHarness(tester, native: true);
       await harness.mount(
-        effect: DisintegrateMotionEffect(direction: maxDimension ? Offset.zero : const Offset(1, -1)),
+        effect: .disintegrate(direction: maxDimension ? Offset.zero : const Offset(1, -1)),
         canvasSize: sourceSize,
         child: SizedBox.fromSize(size: sourceSize),
       );
@@ -74,7 +73,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final harness = DisintegrateTestHarness(tester);
     await harness.mount(
-      effect: const ConfiguredDisintegrateEffect(progress: 0),
+      effect: const .custom(ConfiguredDisintegrateEffect(progress: 0)),
       child: const DecoratedBox(
         decoration: ShapeDecoration(color: Color(0x808050FF), shape: StadiumBorder()),
         child: SizedBox(width: 200, height: 48),

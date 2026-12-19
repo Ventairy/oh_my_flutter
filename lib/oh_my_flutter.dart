@@ -40,6 +40,7 @@ export 'src/exceptions/offline_connection_dio_exception.dart' show OfflineConnec
 export 'src/extensions/color_extension.dart' show ColorExtension;
 export 'src/extensions/date_time_extension/date_time_extension.dart' show DateTimeExtension, TimeAgoFallback;
 export 'src/extensions/double_extension.dart' show DoubleExtension;
+export 'src/extensions/duration_extension.dart' show DurationExtension;
 export 'src/extensions/object_extension.dart' show ObjectExtension;
 export 'src/extensions/oklch_extension.dart' show OklchExtension;
 export 'src/extensions/string_extension.dart' show StringExtension;
@@ -77,6 +78,7 @@ export 'src/widgets/maybe_safe_area/maybe_safe_area.dart'
 export 'src/widgets/morph/morph.dart'
     show
         Morph,
+        MorphContext,
         MorphDescendant,
         MorphDescendantFlightBehavior,
         MorphEndpoint,
@@ -85,7 +87,6 @@ export 'src/widgets/morph/morph.dart'
         MorphFlightConfig,
         MorphFlightDelegate,
         MorphFlightProgress,
-        MorphMatchContext,
         MorphNavigatorObserver,
         MorphNode,
         MorphScope,
@@ -95,24 +96,20 @@ export 'src/widgets/morph/morph_match_operation.dart' show MorphMatchOperation;
 export 'src/widgets/morph/morph_tag_status.dart' show MorphTagStatus;
 export 'src/widgets/motion/motion.dart'
     show
-        DisintegrateMotionEffect,
+        ContinuousMotionActivation,
+        ContinuousMotionController,
+        ContinuousMotionEffect,
+        ContinuousMotionEffectDelegate,
+        ContinuousMotionProgress,
         EffectBounds,
         EffectTransform,
-        FadeInMotionEffect,
-        FloatingMotionEffect,
         Motion,
         MotionController,
         MotionEffect,
+        MotionEffectDelegate,
         MotionPlayback,
         MotionRenderPresentation,
         MotionStartup,
-        MoveMotionEffect,
-        PopMotionEffect,
-        PulseFadeMotionEffect,
-        RotateMotionEffect,
-        ScaleInMotionEffect,
-        ScaleOutMotionEffect,
-        ShakeMotionEffect,
         TextMotion;
 export 'src/widgets/native_selectable_text/native_selectable_text.dart' show NativeSelectableText;
 export 'src/widgets/pause_animations/pause_animations.dart' show PauseAnimations;

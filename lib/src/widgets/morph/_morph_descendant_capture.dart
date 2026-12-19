@@ -1,9 +1,11 @@
 part of 'morph.dart';
 
 final class _MorphDescendantCapture extends ChangeNotifier {
-  new() {
+  new({bool deferGroups = false}) : _pendingGroups = deferGroups ? [] : null {
     _scheduleDisposal(afterFrame: false);
   }
+
+  final List<VoidCallback>? _pendingGroups;
 
   List<_MorphDescendantFlightRecord> _records = const [];
   bool acceptsRegistrations = true;
@@ -28,14 +30,40 @@ final class _MorphDescendantCapture extends ChangeNotifier {
 
   int _references = 0;
 
+  void captureGroups() {
+    final pending = _pendingGroups;
+    if (pending == null) return;
+    for (final capture in pending) {
+      capture();
+    }
+    pending.clear();
+  }
+
   Widget registerGroup(GroupLink link, MorphEndpointContext endpoint) {
     assert(acceptsRegistrations, 'Register groups synchronously from properties.');
     hasRegistrations = true;
+    final renderObject = endpoint._renderObject;
+    final bounds = Offset.zero & endpoint.localSize;
+    final pixelRatio = View.of(endpoint.context).devicePixelRatio;
+    Widget captureGroup() => _captureGroup(link, relativeTo: renderObject, bounds: bounds, pixelRatio: pixelRatio);
+    final pending = _pendingGroups;
+    if (pending == null) return captureGroup();
+    late final Widget visual;
+    pending.add(() => visual = captureGroup());
+    return Builder(builder: (_) => visual);
+  }
+
+  Widget _captureGroup(
+    GroupLink link, {
+    required RenderBox relativeTo,
+    required Rect bounds,
+    required double pixelRatio,
+  }) {
     final capture = _MorphSnapshotCapture.captureGroup(
       link,
-      relativeTo: endpoint._renderObject,
-      bounds: Offset.zero & endpoint.localSize,
-      pixelRatio: View.of(endpoint.context).devicePixelRatio,
+      relativeTo: relativeTo,
+      bounds: bounds,
+      pixelRatio: pixelRatio,
     );
     if (capture == null) {
       groupsReady = false;
@@ -45,7 +73,7 @@ final class _MorphDescendantCapture extends ChangeNotifier {
     final group = _MorphGroupCapture(
       link,
       snapshot,
-      endpoint._renderObject,
+      relativeTo,
       capture.revision,
     );
     _groups.add(group);
@@ -119,6 +147,7 @@ final class _MorphDescendantCapture extends ChangeNotifier {
         return;
       }
       _disposed = true;
+      _pendingGroups?.clear();
       for (final group in _groups) {
         group.dispose();
       }

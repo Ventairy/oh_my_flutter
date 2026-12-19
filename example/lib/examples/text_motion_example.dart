@@ -22,8 +22,8 @@ class _TextMotionExampleState extends State<TextMotionExample> {
           controller: _controller,
           startup: MotionStartup.skip,
           effects: const [
-            FadeInMotionEffect(),
-            MoveMotionEffect(begin: Offset(0, 8), end: Offset.zero),
+            .fadeIn(),
+            .move(begin: Offset(0, 8), end: Offset.zero),
           ],
           child: const Text('Motion for every letter', style: TextStyle(fontSize: 20)),
         ),

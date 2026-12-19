@@ -108,10 +108,10 @@ analyze-async-lead-builder:
 
 .PHONY: test-countdown-builder analyze-countdown-builder
 test-countdown-builder:
-	fvm flutter test --no-pub test/widgets/countdown_builder_test.dart
+	fvm flutter test --no-pub test/widgets/countdown_builder_test.dart test/extensions/duration_extension_test.dart
 
 analyze-countdown-builder:
-	fvm dart analyze --fatal-infos lib/src/widgets/countdown_builder test/widgets/countdown_builder_test.dart
+	fvm dart analyze --fatal-infos lib/src/widgets/countdown_builder lib/src/extensions/duration_extension.dart test/widgets/countdown_builder_test.dart test/extensions/duration_extension_test.dart
 
 STRING_VALIDATION_DART_SOURCES := \
 	lib/src/extensions/string_extension.dart \

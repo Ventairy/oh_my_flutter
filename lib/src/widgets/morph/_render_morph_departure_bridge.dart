@@ -24,9 +24,10 @@ class _RenderMorphDepartureBridge extends RenderProxyBox {
   void paint(PaintingContext context, Offset offset) {
     final painted = <_MorphEndpointHandle>{};
     for (final incoming in coordinator._scheduledIncomingEndpoints) {
+      if (!incoming.active || !incoming.visibility.suppressPaint) continue;
       final target = incoming.preparedTarget;
-      if (target == null || !incoming.active) continue;
-      final source = coordinator._sourceForMatch(incoming, target);
+      if (target == null) continue;
+      final source = coordinator.matcher.sourceFor(destination: incoming, target: target);
       if (source == null || source.active || !identical(source.route, incoming.route) || !painted.add(source)) continue;
       final departure = coordinator._departures[source];
       final layer = departure?.layer.layer;

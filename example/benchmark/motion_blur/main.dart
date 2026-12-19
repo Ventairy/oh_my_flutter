@@ -391,7 +391,7 @@ Widget _scene(
   required VoidCallback onStart,
   required VoidCallback onEnd,
 }) {
-  final effect = _ProfileEffect(sigma, scenario: scenario, onStart: onStart, onEnd: onEnd);
+  final effect = MotionEffect.custom(_ProfileEffect(sigma, scenario: scenario, onStart: onStart, onEnd: onEnd));
   switch (scenario) {
     case 'text':
     case 'text-hidden':
@@ -446,7 +446,7 @@ Widget _scene(
   }
 }
 
-class _ProfileEffect extends MotionEffect {
+class _ProfileEffect extends MotionEffectDelegate {
   const new(this.sigma, {required this.scenario, super.onStart, super.onEnd}) : super(duration: _effectDuration);
 
   final double sigma;

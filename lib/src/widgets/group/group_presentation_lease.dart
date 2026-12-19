@@ -3,11 +3,12 @@ part of 'group.dart';
 /// Package-internal ownership of a group's temporary presentation suppression.
 @internal
 final class GroupPresentationLease {
-  new _(this._link) {
+  new _(this._link, {required this._suppressPaint}) {
     _link._leases.add(this);
     _link._members.forEach(_attach);
   }
   final GroupLink _link;
+  final bool Function()? _suppressPaint;
   final Set<_RenderGroup> _members = {};
   bool _released = false;
 

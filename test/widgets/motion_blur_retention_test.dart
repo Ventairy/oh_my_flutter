@@ -7,12 +7,15 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_flutter/oh_my_flutter.dart';
 
+part 'motion_blur_retention/animated_blur.dart';
+part 'motion_blur_retention/blur_and_fade.dart';
+
 void main() {
   testWidgets('when blur changes, it should reuse its child recording', (tester) async {
     var paints = 0;
     await tester.pumpWidget(
       _scene(
-        effects: const [_AnimatedBlur()],
+        effects: const [MotionEffect.custom(_AnimatedBlur())],
         painter: _PaintCounter(() => paints++),
       ),
     );
@@ -34,12 +37,12 @@ void main() {
         child: Row(
           children: [
             Motion.driven(
-              effect: _AnimatedBlur(),
+              effect: .custom(_AnimatedBlur()),
               progress: AlwaysStoppedAnimation(0.5),
               child: SizedBox.square(dimension: 40),
             ),
             Motion.driven(
-              effect: _AnimatedBlur(),
+              effect: .custom(_AnimatedBlur()),
               progress: AlwaysStoppedAnimation(0.5),
               child: SizedBox.square(dimension: 40),
             ),
@@ -63,7 +66,7 @@ void main() {
         textDirection: TextDirection.ltr,
         child: Center(
           child: Motion.list(
-            effects: const [_AnimatedBlur(), FadeInMotionEffect()],
+            effects: const [MotionEffect.custom(_AnimatedBlur()), MotionEffect.fadeIn()],
             child: ValueListenableBuilder<bool>(
               valueListenable: compositing,
               builder: (context, needsCompositing, child) => needsCompositing ? RepaintBoundary(child: child) : child!,
@@ -152,7 +155,7 @@ void main() {
     ))!;
     final optimized = (await render(
       const Motion.driven(
-        effect: _BlurAndFade(),
+        effect: .custom(_BlurAndFade()),
         progress: AlwaysStoppedAnimation(0.5),
         child: child,
       ),
@@ -178,7 +181,7 @@ void main() {
         textDirection: TextDirection.ltr,
         child: TextMotion(
           startup: MotionStartup.hold,
-          effect: _BlurAndFade(),
+          effect: .custom(_BlurAndFade()),
           child: Text('A', style: TextStyle(fontSize: 1000)),
         ),
       ),
@@ -193,7 +196,7 @@ void main() {
     var paints = 0;
     await tester.pumpWidget(
       _scene(
-        effects: const [_AnimatedBlur()],
+        effects: const [MotionEffect.custom(_AnimatedBlur())],
         painter: _PaintCounter(() => paints++, repaint: repaint),
       ),
     );
@@ -214,9 +217,9 @@ void main() {
     await tester.pumpWidget(
       _scene(
         effects: const [
-          _AnimatedBlur(),
-          FadeInMotionEffect(),
-          MoveMotionEffect(begin: Offset(10, 0), end: Offset(40, 0)),
+          MotionEffect.custom(_AnimatedBlur()),
+          MotionEffect.fadeIn(),
+          MotionEffect.move(begin: Offset(10, 0), end: Offset(40, 0)),
         ],
         painter: _PaintCounter(() => paints++),
       ),
@@ -269,26 +272,6 @@ Widget _scene({
 );
 
 ui.ImageFilter _filter(double sigma) => ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma, tileMode: TileMode.decal);
-
-class _AnimatedBlur extends MotionEffect {
-  const new();
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform.blur(2 + progress * 3);
-  }
-}
-
-class _BlurAndFade extends MotionEffect {
-  const new();
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform
-      ..blur(4)
-      ..fade(0.5);
-  }
-}
 
 class _PaintCounter extends CustomPainter {
   const new(this.onPaint, {super.repaint});

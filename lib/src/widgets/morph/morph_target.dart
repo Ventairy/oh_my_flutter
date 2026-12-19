@@ -18,7 +18,7 @@ final class MorphTarget {
     this.curve,
     this.reverseCurve,
     this.watchDestination = false,
-    this.canMatch,
+    this.shouldMorph,
   }) : assert(_debugValidateDuration(duration), 'duration must not be negative.'),
        assert(
          _debugValidateDuration(reverseDuration),
@@ -54,7 +54,6 @@ final class MorphTarget {
   /// [reverseDuration] can give return flights a different length; when it is
   /// omitted, this duration applies in both directions.
   /// [Duration.zero] completes immediately. Must not be negative.
-  /// Shorter transitions remain visually settled while simultaneous ones finish.
   final Duration? duration;
 
   /// Sets the transition length when returning to an earlier appearance.
@@ -106,7 +105,11 @@ final class MorphTarget {
   /// proposed pair, including a new pop, but not on animation ticks or when
   /// cancelling an accepted gesture. Omit it to allow matching. Exceptions
   /// are reported through FlutterError and reject the candidate.
-  final bool Function(MorphMatchContext match)? canMatch;
+  ///
+  /// Both local and route transitions resolve bounds and delegate properties
+  /// before this check. Registered visuals are captured only after approval,
+  /// except for departures preserved before their widgets leave the tree.
+  final bool Function(MorphContext context)? shouldMorph;
 
   static bool _debugValidateDuration(Duration? duration) {
     assert(duration == null || !duration.isNegative, 'duration must not be negative.');

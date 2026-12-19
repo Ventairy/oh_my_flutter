@@ -24,7 +24,7 @@ void main() {
       (const Size(320, 320), 2.0),
     ]) {
       await harness.mount(
-        effect: _LargeBlurPulse(sigma),
+        effect: .custom(_LargeBlurPulse(sigma)),
         canvasSize: const Size(400, 500),
         child: ColoredBox(
           color: const Color(0x80603020),
@@ -71,7 +71,7 @@ void main() {
       managedGaussianAvailable: false,
     );
     await harness.mount(
-      effect: const _LargeBlurPulse(4),
+      effect: const .custom(_LargeBlurPulse(4)),
       canvasSize: const Size(360, 450),
       child: const ColoredBox(color: Color(0x80603020), child: SizedBox(width: 240, height: 100)),
     );
@@ -104,7 +104,7 @@ void main() {
       managedGaussianAvailable: false,
     );
     await harness.mount(
-      effect: const _LargeBlurPulse(2),
+      effect: const .custom(_LargeBlurPulse(2)),
       canvasSize: const Size(360, 450),
       child: const ColoredBox(color: Color(0x80603020), child: SizedBox(width: 240, height: 100)),
     );
@@ -121,7 +121,7 @@ void main() {
   }, skip: ui.ImageFilter.isShaderFilterSupported);
 }
 
-class _LargeBlurPulse extends MotionEffect {
+class _LargeBlurPulse extends MotionEffectDelegate {
   const new(this.sigma);
 
   final double sigma;

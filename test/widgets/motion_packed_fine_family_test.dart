@@ -61,7 +61,7 @@ void main() {
                   controller: controller,
                   startup: MotionStartup.hold,
                   stagger: const Duration(milliseconds: 4),
-                  effect: const _FineBlurReveal(),
+                  effect: const .custom(_FineBlurReveal()),
                   child: Text(
                     'Sphinx of black quartz, judge my vow. 0123456789',
                     style: TextStyle(
@@ -98,7 +98,7 @@ void main() {
   }
 }
 
-class _FineBlurReveal extends MotionEffect {
+class _FineBlurReveal extends MotionEffectDelegate {
   const new();
 
   @override

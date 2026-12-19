@@ -34,8 +34,10 @@ small, portable, strongly typed, and useful outside Cataquí applications.
   is, expose it through an appropriately named public method, extension member,
   class, enum, or other API and complete its documentation and tests. Keep
   implementation-specific helpers private.
-- Add a default only when it represents neutral, broadly applicable behavior;
-  never choose one merely because it suits the current consumer. Configurable
+- Before choosing a default, evaluate what most consumers across unrelated
+  applications will need. Configure values specific to the first use case at
+  its call site. If there is no broadly useful default, require an explicit
+  argument. Apply the same rule when revisiting existing defaults. Configurable
   animation curves default to `Curves.linear`; consumers must explicitly opt
   into eased, branded, or otherwise opinionated motion.
 - Every exported declaration and public member requires useful Dartdoc.

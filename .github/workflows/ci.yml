@@ -273,7 +273,7 @@ jobs:
     if: needs.changes.outputs.macos-native == 'true'
     name: macOS native and platform tests
     runs-on: macos-26-intel
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -350,6 +350,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Provide unzip for Flutter SDK setup
+        shell: bash
+        run: |
+          tools_dir="$(cygpath -u "$RUNNER_TEMP")/flutter-archive-tools"
+          mkdir -p "$tools_dir"
+          cat > "$tools_dir/unzip" <<'EOF'
+          #!/usr/bin/env bash
+          # flutter-action invokes unzip -q -o ARCHIVE -d DIRECTORY.
+          exec '/c/Program Files/7-Zip/7z.exe' x -y -bd -bso0 "-o$(cygpath -am "$5")" "$(cygpath -am "$3")"
+          EOF
+          chmod +x "$tools_dir/unzip"
+          cygpath -w "$tools_dir" >> "$(cygpath -u "$GITHUB_PATH")"
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable

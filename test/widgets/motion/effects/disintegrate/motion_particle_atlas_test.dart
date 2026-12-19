@@ -16,7 +16,7 @@ void main() {
     await harness.mount(
       canvasSize: const Size.square(4),
       child: const ColoredBox(color: Color(0xFFFFFFFF), child: SizedBox.square(dimension: 2)),
-      effect: const ConfiguredDisintegrateEffect(progress: 0.15),
+      effect: const .custom(ConfiguredDisintegrateEffect(progress: 0.15)),
     );
     await harness.start();
     final pixels = await harness.pixels(pixelRatio: 16);

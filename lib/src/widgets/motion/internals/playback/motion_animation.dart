@@ -90,7 +90,7 @@ class _MotionAnimation extends Animation<double> {
   void start() {
     _running = true;
     _startValue = 0;
-    _startTimeMicroseconds = _currentFrameTimeMicroseconds();
+    _startTimeMicroseconds = _MotionScheduler.currentFrameMicroseconds;
     _setRawValue(0);
     _setStatus(AnimationStatus.forward);
     _group.updateScheduling();
@@ -159,17 +159,8 @@ class _MotionAnimation extends Animation<double> {
   void _restartClockAtCurrentValue() {
     _startValue = _rawValue;
     if (_running) {
-      _startTimeMicroseconds = _currentFrameTimeMicroseconds();
+      _startTimeMicroseconds = _MotionScheduler.currentFrameMicroseconds;
     }
-  }
-
-  int? _currentFrameTimeMicroseconds() {
-    final binding = SchedulerBinding.instance;
-    final phase = binding.schedulerPhase;
-    if (phase.index <= SchedulerPhase.idle.index || phase.index >= SchedulerPhase.postFrameCallbacks.index) {
-      return null;
-    }
-    return binding.currentFrameTimeStamp.inMicroseconds;
   }
 
   void _setRawValue(double value) {

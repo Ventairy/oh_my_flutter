@@ -15,7 +15,7 @@ void main() {
     var flightsStarted = 0;
     final target = MorphTarget(
       tag: 'pop-after-rejection',
-      canMatch: (match) {
+      shouldMorph: (match) {
         decisions.add(match.operation);
         return match.operation == MorphMatchOperation.pop;
       },
@@ -80,9 +80,9 @@ void main() {
         final decisions = <String>[];
         var destinationPaints = 0;
         var flightsStarted = 0;
-        final sharedMatch3637 = MorphTarget(
+        final alternative = MorphTarget(
           tag: 'alternative',
-          canMatch: (_) {
+          shouldMorph: (_) {
             decisions.add('source');
             return true;
           },
@@ -100,7 +100,7 @@ void main() {
                   child: Morph(
                     targets: [
                       MorphTarget(tag: 'primary'),
-                      sharedMatch3637,
+                      alternative,
                     ],
                     onStart: () => flightsStarted++,
                     flightConfig: const MorphFlightConfig.custom(MorphTargetsTestDelegate()),
@@ -116,7 +116,7 @@ void main() {
         final destination = Center(
           child: Morph(
             targets: [
-              sharedMatch3637,
+              alternative,
             ],
             flightConfig: const MorphFlightConfig.custom(MorphTargetsTestDelegate()),
             child: MorphPaintProbe(

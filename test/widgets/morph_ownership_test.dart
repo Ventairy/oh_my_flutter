@@ -15,7 +15,7 @@ void main() {
       final navigator = GlobalKey<NavigatorState>();
       final target = MorphTarget(
         tag: 'shared',
-        canMatch: (match) => match.sourceRoute?.settings.name != '/',
+        shouldMorph: (match) => match.sourceRoute?.settings.name != '/',
       );
       var backgroundPaints = 0;
       const backgroundKey = ValueKey('background');

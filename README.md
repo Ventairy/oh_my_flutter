@@ -57,6 +57,11 @@ options, and constraints.
 “5 minutes ago.” The application supplies the wording, so it can localize the
 result for its users.
 
+### Duration formatting
+
+`Duration.timeRemaining` lets your app describe a wait in its own words.
+For example, it can show “2 hours” for a long wait and “Ready” when it ends.
+
 ### Color transformations
 
 `ColorExtension` adds convenient operations to Flutter colors. It can make a
@@ -111,8 +116,8 @@ when you scroll past.
 ### CountdownBuilder
 
 `CountdownBuilder` updates your interface with the time remaining before a
-deadline. It can do things such as show when a user can request another login
-code and let the app enable the resend button when the wait ends.
+deadline. For example, `CountdownBuilder.adaptive` can show the days until
+an event starts and switch to hours, minutes and seconds as it approaches.
 
 ### PeriodicBuilder
 
@@ -153,8 +158,9 @@ stay hidden while the transition runs.
 
 `Motion` applies reusable visual treatments to widgets without changing their
 layout. It can do things such as make a card break into drifting pieces while
-shrinking, or gently shake an icon. Effects can run once, repeat, start
-automatically, or be controlled by the application.
+shrinking, or gently shake an icon. Use a timed effect for a single animation
+or repeating cycle. Use `Motion.continuous` to keep moving while a condition
+holds, such as spinning a refresh icon while data loads.
 
 ### Swap
 
@@ -165,7 +171,7 @@ You can also define how each widget enters and leaves.
 ### TextMotion
 
 `TextMotion` animates each visible character in a short piece of text. It uses
-the same effects as `Motion` and can stagger them so neighboring characters
+the timed effects from `Motion` and can stagger them so neighboring characters
 start at different times.
 
 ### Marquee

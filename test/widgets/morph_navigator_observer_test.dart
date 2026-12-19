@@ -97,7 +97,7 @@ void main() {
         (tester) async {
           final observer = _PreparationObserver();
           final navigator = GlobalKey<NavigatorState>();
-          final target = MorphTarget(tag: 'photo', canMatch: (_) => false);
+          final target = MorphTarget(tag: 'photo', shouldMorph: (_) => false);
           Widget page() =>
               rejected ? Morph(targets: [target], child: const SizedBox.square(dimension: 50)) : const SizedBox();
           await tester.pumpWidget(MaterialApp(navigatorKey: navigator, navigatorObservers: [observer], home: page()));

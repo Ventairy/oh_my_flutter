@@ -40,12 +40,12 @@ abstract final class ScaleOutMotionEffectTestHelpers {
 }
 
 void main() {
-  group('ScaleOutMotionEffect', () {
+  group('MotionEffect.scaleOut', () {
     testWidgets('when using defaults, it should scale from the child size to zero', (tester) async {
       await tester.pumpWidget(
         ScaleOutMotionEffectTestHelpers.app(
           child: const Motion(
-            effect: ScaleOutMotionEffect(),
+            effect: .scaleOut(),
             child: SizedBox(
               key: ScaleOutMotionEffectTestHelpers.childKey,
               width: 40,
@@ -64,7 +64,7 @@ void main() {
     });
 
     test('when configured, it should expose the requested motion values', () {
-      const effect = ScaleOutMotionEffect(
+      const effect = MotionEffect.scaleOut(
         scale: 0.4,
         delay: Duration(milliseconds: 100),
         duration: Duration(milliseconds: 500),
@@ -73,8 +73,8 @@ void main() {
       );
 
       expect(
-        (effect.scale, effect.delay, effect.duration, effect.curve, effect.playback),
-        (0.4, const Duration(milliseconds: 100), const Duration(milliseconds: 500), Curves.easeIn, MotionPlayback.loop),
+        (effect.delay, effect.duration, effect.curve, effect.playback),
+        (const Duration(milliseconds: 100), const Duration(milliseconds: 500), Curves.easeIn, MotionPlayback.loop),
       );
     });
 
@@ -82,7 +82,7 @@ void main() {
       await tester.pumpWidget(
         ScaleOutMotionEffectTestHelpers.app(
           child: const Motion(
-            effect: ScaleOutMotionEffect(
+            effect: .scaleOut(
               scale: 0.65,
               duration: Duration(milliseconds: 350),
               curve: Curves.easeInBack,
@@ -104,7 +104,7 @@ void main() {
       await tester.pumpWidget(
         ScaleOutMotionEffectTestHelpers.app(
           child: const Motion(
-            effect: ScaleOutMotionEffect(),
+            effect: .scaleOut(),
             child: SizedBox(
               key: ScaleOutMotionEffectTestHelpers.childKey,
               width: 40,
@@ -126,7 +126,7 @@ void main() {
       await tester.pumpWidget(
         ScaleOutMotionEffectTestHelpers.app(
           child: const TextMotion(
-            effect: ScaleOutMotionEffect(scale: 0.4),
+            effect: .scaleOut(scale: 0.4),
             stagger: Duration.zero,
             child: Text('AB'),
           ),
@@ -145,7 +145,7 @@ void main() {
 
     test('when scale is not finite, it should reject the configuration', () {
       expect(
-        () => ScaleOutMotionEffect(scale: double.infinity),
+        () => MotionEffect.scaleOut(scale: double.infinity),
         throwsAssertionError,
       );
     });
