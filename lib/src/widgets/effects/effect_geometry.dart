@@ -4,7 +4,11 @@ part of '../motion/motion.dart';
 abstract final class _EffectGeometry {
   static const sampleCount = 64;
 
-  static List<EffectBounds> boundsFor(List<_MotionApplication> applications) => [
+  static List<EffectBounds> boundsFor({
+    required List<_MotionApplication> applications,
+    required _ContinuousApplication? continuous,
+  }) => [
+    if (continuous != null) continuous.effect.bounds,
     for (final (:effect, animation: _) in applications)
       if (effect is DrivenEffect) effect._paintBounds else sample(effect),
   ];

@@ -4,6 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_flutter/oh_my_flutter.dart';
 
+part 'text_motion/blur_reveal.dart';
+part 'text_motion/probe_motion_effect.dart';
+part 'text_motion/quantized_glyph_reveal.dart';
+
 Widget _testApp({
   required Widget child,
   bool disableAnimations = false,
@@ -69,7 +73,7 @@ void main() {
           disableAnimations: settings.disableAnimations,
           reduceMotion: settings.reduceMotion,
           child: const TextMotion(
-            effect: FadeInMotionEffect(delay: Duration(seconds: 1)),
+            effect: .fadeIn(delay: Duration(seconds: 1)),
             child: Text('AB'),
           ),
         ),
@@ -84,11 +88,11 @@ void main() {
       expect(
         (
           const TextMotion(
-            effect: FadeInMotionEffect(),
+            effect: .fadeIn(),
             child: Text('A'),
           ).startup,
           const TextMotion.list(
-            effects: <MotionEffect>[FadeInMotionEffect()],
+            effects: <MotionEffect>[MotionEffect.fadeIn()],
             child: Text('A'),
           ).startup,
         ),
@@ -104,7 +108,7 @@ void main() {
           _testApp(
             child: TextMotion(
               startup: MotionStartup.hold,
-              effect: FadeInMotionEffect(
+              effect: .fadeIn(
                 onStart: () => events.add('start'),
                 onEnd: () => events.add('end'),
               ),
@@ -133,7 +137,7 @@ void main() {
           _testApp(
             child: TextMotion(
               startup: MotionStartup.skip,
-              effect: FadeInMotionEffect(
+              effect: .fadeIn(
                 onStart: () => events.add('start'),
                 onEnd: () => events.add('end'),
               ),
@@ -162,8 +166,8 @@ void main() {
             child: const TextMotion.list(
               startup: MotionStartup.skip,
               effects: <MotionEffect>[
-                FadeInMotionEffect(),
-                ScaleInMotionEffect(scale: 0.4),
+                MotionEffect.fadeIn(),
+                MotionEffect.scaleIn(scale: 0.4),
               ],
               child: Text('AB'),
             ),
@@ -191,8 +195,8 @@ void main() {
             child: const TextMotion.list(
               startup: MotionStartup.hold,
               effects: <MotionEffect>[
-                FadeInMotionEffect(),
-                ScaleInMotionEffect(scale: 0.4),
+                MotionEffect.fadeIn(),
+                MotionEffect.scaleIn(scale: 0.4),
               ],
               child: Text('AB'),
             ),
@@ -221,7 +225,7 @@ void main() {
             child: TextMotion(
               controller: controller,
               startup: MotionStartup.skip,
-              effect: const FadeInMotionEffect(
+              effect: const .fadeIn(
                 duration: Duration(milliseconds: 100),
               ),
               stagger: const Duration(milliseconds: 50),
@@ -251,7 +255,7 @@ void main() {
             disableAnimations: true,
             child: TextMotion(
               startup: MotionStartup.skip,
-              effect: FadeInMotionEffect(
+              effect: .fadeIn(
                 onStart: () => events.add('start'),
                 onEnd: () => events.add('end'),
               ),
@@ -275,7 +279,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion(
-              effect: MoveMotionEffect(
+              effect: .move(
                 begin: Offset(0, 8),
                 end: Offset.zero,
               ),
@@ -300,7 +304,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion(
-              effect: FadeInMotionEffect(
+              effect: .fadeIn(
                 duration: Duration(milliseconds: 100),
               ),
               stagger: Duration(milliseconds: 50),
@@ -332,7 +336,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion(
-              effect: FadeInMotionEffect(),
+              effect: .fadeIn(),
               child: Text(
                 'Aé👨‍👩‍👧‍👦'
                 '🇧🇷',
@@ -355,7 +359,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion(
-              effect: FadeInMotionEffect(),
+              effect: .fadeIn(),
               child: Text('A B\nC', key: textKey),
             ),
           ),
@@ -394,7 +398,7 @@ void main() {
                   ),
                   TextMotion(
                     startup: MotionStartup.skip,
-                    effect: FadeInMotionEffect(),
+                    effect: .fadeIn(),
                     child: Text(
                       'ABC\u00ADDEF',
                       key: motionKey,
@@ -422,7 +426,7 @@ void main() {
               width: 70,
               child: TextMotion(
                 startup: MotionStartup.skip,
-                effect: FadeInMotionEffect(),
+                effect: .fadeIn(),
                 child: Text('ABC\u00ADDEF', style: TextStyle(fontSize: 20)),
               ),
             ),
@@ -459,7 +463,7 @@ void main() {
                       ),
                       TextMotion(
                         startup: MotionStartup.skip,
-                        effect: const FadeInMotionEffect(),
+                        effect: const .fadeIn(),
                         child: Text(
                           'ABC\u00ADDEF',
                           key: motionKey,
@@ -489,7 +493,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion(
-              effect: FadeInMotionEffect(),
+              effect: .fadeIn(),
               child: Text('A\u200BB\u00ADC', key: textKey),
             ),
           ),
@@ -516,7 +520,13 @@ void main() {
           _testApp(
             child: TextMotion(
               controller: controller,
-              effect: const FloatingMotionEffect(),
+              effect: const .shake(
+                offset: Offset(0, 8),
+                count: 2,
+                damping: 0,
+                playback: .loop,
+                duration: Duration(milliseconds: 2400),
+              ),
               child: const Text(' \n\u200B', key: textKey),
             ),
           ),
@@ -541,7 +551,7 @@ void main() {
           _testApp(
             child: TextMotion(
               controller: controller,
-              effect: const FadeInMotionEffect(
+              effect: const .fadeIn(
                 duration: Duration(milliseconds: 100),
               ),
               stagger: const Duration(milliseconds: 50),
@@ -568,11 +578,11 @@ void main() {
             child: TextMotion.list(
               controller: controller,
               effects: [
-                FadeInMotionEffect(
+                MotionEffect.fadeIn(
                   duration: const Duration(milliseconds: 100),
                   onStart: () => events.add('first'),
                 ),
-                ScaleInMotionEffect(
+                MotionEffect.scaleIn(
                   duration: const Duration(milliseconds: 100),
                   delay: const Duration(milliseconds: 50),
                   onStart: () => events.add('second'),
@@ -606,7 +616,7 @@ void main() {
               children: [
                 Motion(
                   controller: controller,
-                  effect: FadeInMotionEffect(
+                  effect: .fadeIn(
                     duration: const Duration(milliseconds: 100),
                     onStart: () => events.add('motion'),
                   ),
@@ -614,7 +624,7 @@ void main() {
                 ),
                 TextMotion(
                   controller: controller,
-                  effect: FadeInMotionEffect(
+                  effect: .fadeIn(
                     duration: const Duration(milliseconds: 100),
                     onStart: () => events.add('text'),
                   ),
@@ -644,7 +654,7 @@ void main() {
             disableAnimations: true,
             child: TextMotion(
               controller: controller,
-              effect: FadeInMotionEffect(
+              effect: .fadeIn(
                 onStart: () => events.add('start'),
                 onEnd: () => events.add('end'),
               ),
@@ -672,8 +682,10 @@ void main() {
           _testApp(
             child: TextMotion(
               controller: controller,
-              effect: const _ProbeMotionEffect(
-                duration: Duration(milliseconds: 100),
+              effect: const .custom(
+                _ProbeMotionEffect(
+                  duration: Duration(milliseconds: 100),
+                ),
               ),
               stagger: const Duration(milliseconds: 25),
               child: const Text('AB'),
@@ -696,8 +708,8 @@ void main() {
           _testApp(
             child: const TextMotion.list(
               effects: [
-                FadeInMotionEffect(),
-                MoveMotionEffect(
+                MotionEffect.fadeIn(),
+                MotionEffect.move(
                   begin: Offset(0, 8),
                   end: Offset.zero,
                 ),
@@ -712,7 +724,10 @@ void main() {
                   tester,
                   'effects',
                 ).toList(),
-                <String>['FadeInMotionEffect', 'MoveMotionEffect'],
+                <String>[
+                  const MotionEffect.fadeIn().runtimeType.toString(),
+                  const MotionEffect.move(begin: .zero, end: .zero).runtimeType.toString(),
+                ],
               ) &&
               _debugProperty<int>(tester, 'animatedCharacterCount') == 2 &&
               _debugProperty<bool>(tester, 'usesAtlas'),
@@ -724,11 +739,11 @@ void main() {
     testWidgets(
       'when built-in transforms are listed, it should preserve declaration order',
       (tester) async {
-        const move = MoveMotionEffect(
+        const move = MotionEffect.move(
           begin: Offset(10, 0),
           end: Offset.zero,
         );
-        const scale = ScaleInMotionEffect(scale: 0.5);
+        const scale = MotionEffect.scaleIn(scale: 0.5);
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion.list(
@@ -767,7 +782,13 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion(
-              effect: FloatingMotionEffect(),
+              effect: .shake(
+                offset: Offset(0, 8),
+                count: 2,
+                damping: 0,
+                playback: .loop,
+                duration: Duration(milliseconds: 2400),
+              ),
               child: Text('Shared scheduler'),
             ),
           ),
@@ -783,8 +804,10 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion(
-              effect: _ProbeMotionEffect(
-                duration: Duration(milliseconds: 100),
+              effect: .custom(
+                _ProbeMotionEffect(
+                  duration: Duration(milliseconds: 100),
+                ),
               ),
               stagger: Duration(milliseconds: 25),
               child: Text('AB'),
@@ -817,7 +840,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: TextMotion(
-              effect: FadeInMotionEffect(
+              effect: .fadeIn(
                 duration: const Duration(milliseconds: 100),
                 onStart: () => events.add('start'),
                 onEnd: () => events.add('end'),
@@ -842,7 +865,7 @@ void main() {
           _testApp(
             disableAnimations: true,
             child: const TextMotion(
-              effect: FadeInMotionEffect(),
+              effect: .fadeIn(),
               stagger: Duration(milliseconds: 50),
               child: Text('ABC'),
             ),
@@ -864,7 +887,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion(
-              effect: FadeInMotionEffect(),
+              effect: .fadeIn(),
               child: Text(
                 'AB',
                 key: textKey,
@@ -920,7 +943,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion(
-              effect: FadeInMotionEffect(),
+              effect: .fadeIn(),
               child: Text(
                 '文',
                 key: textKey,
@@ -948,7 +971,7 @@ void main() {
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextMotion(
-                  effect: FadeInMotionEffect(),
+                  effect: .fadeIn(),
                   child: Text(
                     'A',
                     key: unscaledKey,
@@ -957,7 +980,7 @@ void main() {
                   ),
                 ),
                 TextMotion(
-                  effect: FadeInMotionEffect(),
+                  effect: .fadeIn(),
                   child: Text(
                     'A',
                     key: motionKey,
@@ -993,7 +1016,7 @@ void main() {
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextMotion(
-                  effect: FadeInMotionEffect(),
+                  effect: .fadeIn(),
                   child: Text(
                     'A',
                     key: unscaledKey,
@@ -1002,7 +1025,7 @@ void main() {
                   ),
                 ),
                 TextMotion(
-                  effect: FadeInMotionEffect(),
+                  effect: .fadeIn(),
                   child: Text(
                     'A',
                     key: scaledKey,
@@ -1034,7 +1057,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion(
-              effect: MoveMotionEffect(
+              effect: .move(
                 begin: Offset(0, 8),
                 end: Offset.zero,
                 duration: Duration(milliseconds: 100),
@@ -1071,10 +1094,16 @@ void main() {
           _testApp(
             child: const TextMotion.list(
               effects: [
-                FadeInMotionEffect(),
-                MoveMotionEffect(begin: Offset(0, 8), end: Offset.zero),
-                ScaleInMotionEffect(scale: 0.8),
-                FloatingMotionEffect(),
+                MotionEffect.fadeIn(),
+                MotionEffect.move(begin: Offset(0, 8), end: Offset.zero),
+                MotionEffect.scaleIn(scale: 0.8),
+                MotionEffect.shake(
+                  offset: Offset(0, 8),
+                  count: 2,
+                  damping: 0,
+                  playback: .loop,
+                  duration: Duration(milliseconds: 2400),
+                ),
               ],
               child: Text('Galaxy J5 performance path'),
             ),
@@ -1106,7 +1135,7 @@ void main() {
             child: TextMotion(
               controller: controller,
               startup: MotionStartup.hold,
-              effect: const _BlurReveal(),
+              effect: const .custom(_BlurReveal()),
               child: const Text('Soft edges in motion'),
             ),
           ),
@@ -1138,7 +1167,13 @@ void main() {
                 builder: (context, value, child) => SizedBox(width: value, child: child),
                 child: const TextMotion(
                   startup: MotionStartup.hold,
-                  effect: FloatingMotionEffect(),
+                  effect: .shake(
+                    offset: Offset(0, 8),
+                    count: 2,
+                    damping: 0,
+                    playback: .loop,
+                    duration: Duration(milliseconds: 2400),
+                  ),
                   child: Text(
                     'ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789',
                     style: TextStyle(fontSize: 90),
@@ -1173,7 +1208,7 @@ void main() {
             child: TextMotion(
               controller: controller,
               startup: MotionStartup.hold,
-              effect: const _QuantizedGlyphReveal(),
+              effect: const .custom(_QuantizedGlyphReveal()),
               stagger: const Duration(milliseconds: 80),
               child: const Text('ABCD'),
             ),
@@ -1211,7 +1246,13 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion(
-              effect: FloatingMotionEffect(),
+              effect: .shake(
+                offset: Offset(0, 8),
+                count: 2,
+                damping: 0,
+                playback: .loop,
+                duration: Duration(milliseconds: 2400),
+              ),
               child: Text('Galaxy J5 performance path'),
             ),
           ),
@@ -1227,7 +1268,13 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion(
-              effect: FloatingMotionEffect(),
+              effect: .shake(
+                offset: Offset(0, 8),
+                count: 2,
+                damping: 0,
+                playback: .loop,
+                duration: Duration(milliseconds: 2400),
+              ),
               child: Text(
                 'A A',
                 style: TextStyle(decoration: TextDecoration.underline),
@@ -1248,7 +1295,13 @@ void main() {
             child: const SizedBox(
               width: 24,
               child: TextMotion(
-                effect: FloatingMotionEffect(),
+                effect: .shake(
+                  offset: Offset(0, 8),
+                  count: 2,
+                  damping: 0,
+                  playback: .loop,
+                  duration: Duration(milliseconds: 2400),
+                ),
                 child: Text(
                   'Overflowing text',
                   maxLines: 1,
@@ -1269,7 +1322,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion(
-              effect: MoveMotionEffect(
+              effect: .move(
                 begin: Offset.zero,
                 end: Offset(100, 0),
                 curve: _PeakCurve(),
@@ -1296,7 +1349,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion(
-              effect: FadeInMotionEffect(),
+              effect: .fadeIn(),
               child: Text(
                 'Hello',
                 locale: Locale('en', 'US'),
@@ -1330,7 +1383,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion(
-              effect: FadeInMotionEffect(),
+              effect: .fadeIn(),
               child: Text(
                 'OMF',
                 semanticsLabel: 'Oh My Flutter',
@@ -1354,7 +1407,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion(
-              effect: FadeInMotionEffect(),
+              effect: .fadeIn(),
               stagger: Duration(milliseconds: -1),
               child: Text('AB'),
             ),
@@ -1387,7 +1440,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion(
-              effect: FadeInMotionEffect(duration: Duration.zero),
+              effect: .fadeIn(duration: Duration.zero),
               stagger: Duration(milliseconds: 100),
               child: Text('AB'),
             ),
@@ -1404,7 +1457,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion(
-              effect: FadeInMotionEffect(),
+              effect: .fadeIn(),
               child: Text.rich(TextSpan(text: 'AB')),
             ),
           ),
@@ -1414,37 +1467,6 @@ void main() {
       },
     );
   });
-}
-
-class _ProbeMotionEffect extends MotionEffect {
-  const new({required super.duration}) : super(playback: MotionPlayback.loop);
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform.translate(x: progress, y: 0);
-  }
-}
-
-class _BlurReveal extends MotionEffect {
-  const new();
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform
-      ..fade(progress)
-      ..blur(4 * (1 - progress));
-  }
-}
-
-class _QuantizedGlyphReveal extends MotionEffect {
-  const new();
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform
-      ..fade(progress == 0 ? .001 : 1)
-      ..blur(progress == 0 ? 4 : 0);
-  }
 }
 
 class _PeakCurve extends Curve {

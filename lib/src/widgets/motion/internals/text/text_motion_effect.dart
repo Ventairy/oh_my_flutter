@@ -1,7 +1,7 @@
 part of '../../motion.dart';
 
 /// Adapts one effect lifecycle to the shared text timeline.
-class _TextMotionEffect extends MotionEffect {
+class _TextMotionEffect extends MotionEffectDelegate implements MotionEffect {
   new({
     required this.effect,
     required this.stagger,

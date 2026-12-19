@@ -96,24 +96,20 @@ export 'src/widgets/morph/morph_match_operation.dart' show MorphMatchOperation;
 export 'src/widgets/morph/morph_tag_status.dart' show MorphTagStatus;
 export 'src/widgets/motion/motion.dart'
     show
-        DisintegrateMotionEffect,
+        ContinuousMotionActivation,
+        ContinuousMotionController,
+        ContinuousMotionEffect,
+        ContinuousMotionEffectDelegate,
+        ContinuousMotionProgress,
         EffectBounds,
         EffectTransform,
-        FadeInMotionEffect,
-        FloatingMotionEffect,
         Motion,
         MotionController,
         MotionEffect,
+        MotionEffectDelegate,
         MotionPlayback,
         MotionRenderPresentation,
         MotionStartup,
-        MoveMotionEffect,
-        PopMotionEffect,
-        PulseFadeMotionEffect,
-        RotateMotionEffect,
-        ScaleInMotionEffect,
-        ScaleOutMotionEffect,
-        ShakeMotionEffect,
         TextMotion;
 export 'src/widgets/native_selectable_text/native_selectable_text.dart' show NativeSelectableText;
 export 'src/widgets/pause_animations/pause_animations.dart' show PauseAnimations;

@@ -1,6 +1,6 @@
 part of 'motion.dart';
 
-/// Applies one or more [MotionEffect]s to each visible character in [child].
+/// Applies timed effects to each visible character in [child].
 ///
 /// [TextMotion] accepts a standard plain [Text] and preserves its supported
 /// text configuration. Unicode grapheme clusters, such as emoji and combined
@@ -14,7 +14,7 @@ part of 'motion.dart';
 ///
 /// ```dart
 /// TextMotion(
-///   effect: const MoveMotionEffect(
+///   effect: const .move(
 ///     begin: Offset(0, 8),
 ///     end: Offset.zero,
 ///   ),

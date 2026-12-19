@@ -207,7 +207,7 @@ void main() {
             child: Motion(
               controller: motion,
               startup: MotionStartup.hold,
-              effect: const PopMotionEffect(scale: .65, duration: Duration(milliseconds: 100)),
+              effect: const .pop(scale: .65, duration: Duration(milliseconds: 100)),
               child: child,
             ),
           ),

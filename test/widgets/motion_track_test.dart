@@ -10,36 +10,36 @@ void main() {
     tester,
   ) async {
     final starts = <String>[];
-    const kept = FadeInMotionEffect();
+    const kept = MotionEffect.fadeIn();
     await tester.pumpWidget(
       scene([
         kept,
-        PopMotionEffect(delay: const Duration(milliseconds: 100), onStart: () => starts.add('removed')),
+        MotionEffect.pop(delay: const Duration(milliseconds: 100), onStart: () => starts.add('removed')),
       ]),
     );
     await tester.pumpWidget(scene([kept]));
-    await tester.pumpWidget(scene([kept, PopMotionEffect(onStart: () => starts.add('replacement'))]));
+    await tester.pumpWidget(scene([kept, MotionEffect.pop(onStart: () => starts.add('replacement'))]));
     await tester.pumpAndSettle();
     expect(starts, ['replacement']);
   });
 
   testWidgets('when a list grows mid-playback, it should preserve the existing deadline', (tester) async {
     final ends = <String>[];
-    final kept = FadeInMotionEffect(onEnd: () => ends.add('first'));
+    final kept = MotionEffect.fadeIn(onEnd: () => ends.add('first'));
     await tester.pumpWidget(scene([kept]));
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.pumpWidget(scene([kept, PopMotionEffect(onEnd: () => ends.add('second'))]));
+    await tester.pumpWidget(scene([kept, MotionEffect.pop(onEnd: () => ends.add('second'))]));
     await tester.pump(const Duration(milliseconds: 120));
     expect(ends, ['first']);
   });
 
   testWidgets('when a loop becomes a one-shot, it should start and complete the replacement once', (tester) async {
     final events = <String>[];
-    await tester.pumpWidget(scene([FloatingMotionEffect(onStart: () => events.add('loop'))]));
+    await tester.pumpWidget(scene([MotionEffect.fadeIn(playback: .loop, onStart: () => events.add('loop'))]));
     await tester.pump(const Duration(milliseconds: 60));
     await tester.pumpWidget(
       scene([
-        FadeInMotionEffect(onStart: () => events.add('start'), onEnd: () => events.add('end')),
+        MotionEffect.fadeIn(onStart: () => events.add('start'), onEnd: () => events.add('end')),
       ]),
     );
     await tester.pumpAndSettle();

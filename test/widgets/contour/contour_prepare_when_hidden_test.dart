@@ -46,7 +46,7 @@ void main() {
       scene(
         key: key,
         hide: (child) => Motion(
-          effect: const PopMotionEffect(delay: Duration(milliseconds: 500)),
+          effect: const .pop(delay: Duration(milliseconds: 500)),
           child: child,
         ),
       ),
@@ -63,7 +63,7 @@ void main() {
       scene(
         key: key,
         hide: (child) => Motion(
-          effect: const PopMotionEffect(delay: Duration(milliseconds: 500)),
+          effect: const .pop(delay: Duration(milliseconds: 500)),
           child: child,
         ),
       ),

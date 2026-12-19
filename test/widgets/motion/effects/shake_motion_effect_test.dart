@@ -64,15 +64,12 @@ T _textMotionProperty<T>(WidgetTester tester, String name) {
 }
 
 void main() {
-  group('ShakeMotionEffect', () {
+  group('MotionEffect.shake', () {
     test('when created, it should expose neutral motion defaults', () {
-      const effect = ShakeMotionEffect(offset: Offset(6, 0));
+      const effect = MotionEffect.shake(offset: Offset(6, 0));
 
       expect(
         (
-          effect.offset,
-          effect.count,
-          effect.damping,
           effect.delay,
           effect.duration,
           effect.curve,
@@ -81,9 +78,6 @@ void main() {
           effect.onEnd,
         ),
         (
-          const Offset(6, 0),
-          3,
-          1,
           Duration.zero,
           const Duration(milliseconds: 300),
           Curves.linear,
@@ -95,10 +89,10 @@ void main() {
     });
 
     test('when configured, it should declare symmetric offset bounds', () {
-      const effect = ShakeMotionEffect(offset: Offset(-6, 9));
+      const effect = MotionEffect.shake(offset: Offset(-6, 9));
 
       expect(
-        (effect.bounds.minimumOffset, effect.bounds.maximumOffset),
+        (effect.bounds!.minimumOffset, effect.bounds!.maximumOffset),
         (const Offset(-6, -9), const Offset(6, 9)),
       );
     });
@@ -108,7 +102,7 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           _testApp(
-            effect: const ShakeMotionEffect(
+            effect: const .shake(
               offset: Offset(7, -11),
               count: 1,
               damping: 0,
@@ -130,7 +124,7 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           _testApp(
-            effect: const ShakeMotionEffect(
+            effect: const .shake(
               offset: Offset(12, 0),
               damping: 0,
               duration: Duration(milliseconds: 600),
@@ -159,7 +153,7 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           _testApp(
-            effect: const ShakeMotionEffect(
+            effect: const .shake(
               offset: Offset(0, 12),
               count: 1,
               duration: Duration(milliseconds: 400),
@@ -178,7 +172,7 @@ void main() {
         const duration = Duration(milliseconds: 1300);
         await tester.pumpWidget(
           _testApp(
-            effect: const ShakeMotionEffect(
+            effect: const .shake(
               offset: Offset(6, 0),
               duration: duration,
               curve: Curves.easeOutBack,
@@ -215,7 +209,7 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           _testApp(
-            effect: const ShakeMotionEffect(offset: Offset(8, 4)),
+            effect: const .shake(offset: Offset(8, 4)),
           ),
         );
         final start = _translation(tester);
@@ -231,7 +225,7 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           _testApp(
-            effect: const ShakeMotionEffect(
+            effect: const .shake(
               offset: Offset(20, 0),
               count: 1,
               damping: 0,
@@ -257,7 +251,7 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           _testApp(
-            effect: const ShakeMotionEffect(
+            effect: const .shake(
               offset: Offset(20, 0),
               count: 64,
               damping: 0,
@@ -278,7 +272,7 @@ void main() {
         var taps = 0;
         await tester.pumpWidget(
           _testApp(
-            effect: const ShakeMotionEffect(
+            effect: const .shake(
               offset: Offset(20, 0),
               count: 1,
               damping: 0,
@@ -307,7 +301,7 @@ void main() {
           const MaterialApp(
             home: Scaffold(
               body: TextMotion(
-                effect: ShakeMotionEffect(
+                effect: .shake(
                   offset: Offset(0, 10),
                   count: 1,
                   damping: 0,
@@ -339,7 +333,7 @@ void main() {
     ]) {
       testWidgets('when $description, it should reject mounting', (tester) async {
         await tester.pumpWidget(
-          _testApp(effect: ShakeMotionEffect(offset: offset)),
+          _testApp(effect: .shake(offset: offset)),
         );
 
         expect(tester.takeException(), isA<AssertionError>());
@@ -349,7 +343,7 @@ void main() {
     for (final count in <int>[0, -1]) {
       test('when count is $count, it should reject construction', () {
         expect(
-          () => ShakeMotionEffect(
+          () => MotionEffect.shake(
             offset: const Offset(6, 0),
             count: count,
           ),
@@ -361,7 +355,7 @@ void main() {
     for (final damping in <double>[-0.1, 1.1, double.infinity]) {
       test('when damping is $damping, it should reject construction', () {
         expect(
-          () => ShakeMotionEffect(
+          () => MotionEffect.shake(
             offset: const Offset(6, 0),
             damping: damping,
           ),

@@ -82,7 +82,7 @@ Future<Rect> _inkBounds(WidgetTester tester) async {
   return Rect.fromLTRB(left.toDouble(), top.toDouble(), right.toDouble(), bottom.toDouble());
 }
 
-class _BriefRotationEffect extends MotionEffect {
+class _BriefRotationEffect extends MotionEffectDelegate {
   const new();
 
   @override
@@ -97,7 +97,7 @@ class _BriefRotationEffect extends MotionEffect {
 }
 
 void main() {
-  group('RotateMotionEffect', () {
+  group('MotionEffect.rotate', () {
     setUpAll(() async {
       final loader = FontLoader('RotateTestInter')
         ..addFont(File('test/fixtures/fonts/inter.ttf').readAsBytes().then(ByteData.sublistView));
@@ -108,7 +108,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           const Motion(
-            effect: RotateMotionEffect(degrees: 90),
+            effect: .rotate(degrees: 90),
             child: SizedBox(key: _childKey, width: 40, height: 20),
           ),
         ),
@@ -133,7 +133,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           const Motion(
-            effect: RotateMotionEffect(degrees: -90),
+            effect: .rotate(degrees: -90),
             child: SizedBox(key: _childKey, width: 40, height: 20),
           ),
         ),
@@ -147,7 +147,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           const Motion(
-            effect: RotateMotionEffect(degrees: 90),
+            effect: .rotate(degrees: 90),
             child: SizedBox(key: _childKey, width: 40, height: 20),
           ),
         ),
@@ -163,8 +163,8 @@ void main() {
           const Motion.list(
             startup: MotionStartup.skip,
             effects: [
-              MoveMotionEffect(begin: Offset(10, 0), end: Offset(10, 0)),
-              RotateMotionEffect(degrees: 90),
+              MotionEffect.move(begin: Offset(10, 0), end: Offset(10, 0)),
+              MotionEffect.rotate(degrees: 90),
             ],
             child: SizedBox(key: _childKey, width: 40, height: 20),
           ),
@@ -180,8 +180,8 @@ void main() {
           const Motion.list(
             startup: MotionStartup.skip,
             effects: [
-              RotateMotionEffect(degrees: 90),
-              MoveMotionEffect(begin: Offset(10, 0), end: Offset(10, 0)),
+              MotionEffect.rotate(degrees: 90),
+              MotionEffect.move(begin: Offset(10, 0), end: Offset(10, 0)),
             ],
             child: SizedBox(key: _childKey, width: 40, height: 20),
           ),
@@ -197,9 +197,9 @@ void main() {
           const Motion.list(
             startup: MotionStartup.skip,
             effects: [
-              MoveMotionEffect(begin: Offset(10, 0), end: Offset(10, 0)),
-              RotateMotionEffect(degrees: 90),
-              ScaleOutMotionEffect(scale: 0.5),
+              MotionEffect.move(begin: Offset(10, 0), end: Offset(10, 0)),
+              MotionEffect.rotate(degrees: 90),
+              MotionEffect.scaleOut(scale: 0.5),
             ],
             child: SizedBox(key: _childKey, width: 40, height: 20),
           ),
@@ -211,9 +211,9 @@ void main() {
           const Motion.list(
             startup: MotionStartup.skip,
             effects: [
-              ScaleOutMotionEffect(scale: 0.5),
-              RotateMotionEffect(degrees: 90),
-              MoveMotionEffect(begin: Offset(10, 0), end: Offset(10, 0)),
+              MotionEffect.scaleOut(scale: 0.5),
+              MotionEffect.rotate(degrees: 90),
+              MotionEffect.move(begin: Offset(10, 0), end: Offset(10, 0)),
             ],
             child: SizedBox(key: _childKey, width: 40, height: 20),
           ),
@@ -237,7 +237,7 @@ void main() {
           Motion(
             startup: MotionStartup.skip,
             interactive: true,
-            effect: const RotateMotionEffect(degrees: 90),
+            effect: const .rotate(degrees: 90),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => taps += 1,
@@ -255,7 +255,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           const Motion(
-            effect: RotateMotionEffect(degrees: 360),
+            effect: .rotate(degrees: 360),
             child: SizedBox(key: _childKey, width: 40, height: 20),
           ),
         ),
@@ -268,7 +268,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           const Motion(
-            effect: RotateMotionEffect(degrees: 1),
+            effect: .rotate(degrees: 1),
             child: SizedBox(key: _childKey, width: 40, height: 20),
           ),
         ),
@@ -281,7 +281,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           const Motion(
-            effect: _BriefRotationEffect(),
+            effect: .custom(_BriefRotationEffect()),
             child: SizedBox(key: _childKey, width: 40, height: 20),
           ),
         ),
@@ -294,7 +294,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           const TextMotion(
-            effect: RotateMotionEffect(degrees: 90),
+            effect: .rotate(degrees: 90),
             stagger: Duration(milliseconds: 100),
             child: Text('AB'),
           ),
@@ -326,7 +326,7 @@ void main() {
                   child: TextMotion(
                     key: ValueKey('upright'),
                     startup: MotionStartup.hold,
-                    effect: RotateMotionEffect(degrees: 90),
+                    effect: .rotate(degrees: 90),
                     child: Text('I', style: TextStyle(fontFamily: 'RotateTestInter', fontSize: 48)),
                   ),
                 ),
@@ -348,7 +348,7 @@ void main() {
                   child: TextMotion(
                     key: ValueKey('turned'),
                     startup: MotionStartup.skip,
-                    effect: RotateMotionEffect(degrees: 90),
+                    effect: .rotate(degrees: 90),
                     child: Text('I', style: TextStyle(fontFamily: 'RotateTestInter', fontSize: 48)),
                   ),
                 ),
@@ -370,7 +370,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           const TextMotion(
-            effect: RotateMotionEffect(degrees: 90),
+            effect: .rotate(degrees: 90),
             child: Text('IIIIIIIIIIIIIIIIIIII', style: TextStyle(fontSize: 20)),
           ),
         ),
@@ -389,7 +389,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           const TextMotion(
-            effect: RotateMotionEffect(degrees: -90),
+            effect: .rotate(degrees: -90),
             child: Text('A', style: TextStyle(fontSize: 2200)),
           ),
         ),
@@ -411,8 +411,8 @@ void main() {
           const TextMotion.list(
             startup: MotionStartup.skip,
             effects: [
-              MoveMotionEffect(begin: Offset(10, 0), end: Offset(10, 0)),
-              RotateMotionEffect(degrees: 90),
+              MotionEffect.move(begin: Offset(10, 0), end: Offset(10, 0)),
+              MotionEffect.rotate(degrees: 90),
             ],
             child: Text('A'),
           ),
@@ -424,8 +424,8 @@ void main() {
           const TextMotion.list(
             startup: MotionStartup.skip,
             effects: [
-              RotateMotionEffect(degrees: 90),
-              MoveMotionEffect(begin: Offset(10, 0), end: Offset(10, 0)),
+              MotionEffect.rotate(degrees: 90),
+              MotionEffect.move(begin: Offset(10, 0), end: Offset(10, 0)),
             ],
             child: Text('A'),
           ),
@@ -446,7 +446,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           const TextMotion(
-            effect: RotateMotionEffect(degrees: -45),
+            effect: .rotate(degrees: -45),
             child: Text('AB'),
           ),
           disableAnimations: true,
@@ -460,7 +460,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           const Motion(
-            effect: RotateMotionEffect(degrees: 90),
+            effect: .rotate(degrees: 90),
             child: SizedBox(key: _childKey, width: 40, height: 20),
           ),
           disableAnimations: true,
@@ -471,7 +471,7 @@ void main() {
     });
 
     test('when degrees are not finite, it should reject the configuration', () {
-      expect(() => RotateMotionEffect(degrees: double.infinity), throwsAssertionError);
+      expect(() => MotionEffect.rotate(degrees: double.infinity), throwsAssertionError);
     });
   });
 }

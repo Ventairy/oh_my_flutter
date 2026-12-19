@@ -119,7 +119,7 @@ class _MotionDisintegrationFrame {
   // Only a single linear breakup can advance independently of Flutter.
   Duration? _nativePlaybackDuration(Animation<double>? animation, MotionEffect? effect) {
     if (usesNativeGaussian ||
-        effect is! DisintegrateMotionEffect ||
+        effect is! _DisintegrateMotionEffect ||
         !identical(effect.curve, Curves.linear) ||
         !effect.playback.isOnce) {
       return null;

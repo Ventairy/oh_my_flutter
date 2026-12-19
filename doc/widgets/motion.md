@@ -3,46 +3,128 @@
 Wrap a widget with `Motion` to apply a reusable visual effect without changing
 the child's layout.
 
-## Apply an effect
+## Choose how movement ends
+
+Use `Motion` when a child should reach a known pose over a fixed duration.
+Use `Motion.continuous` when a child should keep moving until something
+changes. Both respect the platform's reduced-motion preferences.
 
 ```dart
-const Motion(
-  effect: FloatingMotionEffect(
-    delay: Duration(milliseconds: 300),
-  ),
-  child: Icon(Icons.cloud_outlined),
+Motion.continuous(
+  activation: .when(isLoading),
+  effect: const .rotate(),
+  child: const Icon(Icons.refresh),
 )
 ```
 
-Effects own their configuration; `Motion` owns playback and respects the
-platform's reduced-motion preference. Built-in effects can fade, scale, move,
-rotate, shake, continuously float, or pulse a widget's opacity. Unless a constructor
-documents another value, effects start immediately, last 300 milliseconds, use
-`Curves.linear`, and run once:
+Omit `activation` for automatic movement. Use `.when(condition)` to follow
+a boolean, or `.controlled(movement)` to issue commands. The child stays
+interactive. Use `IgnorePointer` if you want to block touch input.
+
+## Start, stop and reinforce movement
+
+Keep a `ContinuousMotionController` in your State and dispose it with the
+State. Call `start()` to keep moving and `stop()` to settle. Call
+`stop(immediately: true)` to skip the release. Calling `attack()` gives
+brief feedback. Repeated attacks strengthen the current movement without
+restarting its rhythm.
+
+```dart
+final movement = ContinuousMotionController();
+
+@override
+void dispose() {
+  movement.dispose();
+  super.dispose();
+}
+
+@override
+Widget build(BuildContext context) => Motion.continuous(
+  activation: .controlled(movement),
+  effect: const .shake(offset: Offset(4, 0)),
+  child: IconButton(
+    icon: const Icon(Icons.notifications),
+    onPressed: movement.attack,
+  ),
+);
+```
+
+A shared controller remembers `start()` and `stop()` for future children.
+An attack replaces a sustained start. It affects only children already
+attached. At full strength an attack begins releasing immediately.
+
+| Effect                | Movement at full strength                     | Attack | Release |
+| --------------------- | --------------------------------------------- | ------ | ------- |
+| `.shake(offset: ...)` | 6 cycles per second along the given offset    | 50 ms  | 250 ms  |
+| `.rotate()`           | 360 degrees per second clockwise              | 200 ms | 300 ms  |
+| `.floating()`         | 8 logical pixels each way over 2400 ms        | 0 ms   | 300 ms  |
+| `.pulseFade()`        | Fades to half opacity and back over 2 seconds | 0 ms   | 200 ms  |
+
+Override `attack` and `release` with nonnegative durations. At half strength
+a rise needs half the attack time. A zero duration skips that stage. With
+both stages at zero, `attack()` produces no visible motion.
+
+A shake keeps its frequency during release. Rotation slows and holds its
+final angle until the next start. Set `degreesPerSecond` below zero to spin
+counterclockwise. Floating and pulsing accept a positive `period` for one
+cycle, a `curve` for its pacing and a `delay` before starting from rest.
+
+A disabled `TickerMode` pauses continuous movement. Reduced motion ends
+temporary feedback. When motion is enabled again, sustained activation
+can resume.
+
+## Create continuous movement
+
+Extend `ContinuousMotionEffectDelegate` to define how a widget moves as
+its activation changes. Give the delegate to `Motion.continuous` with
+`effect: .custom(Breathe())`. Supply bounds that cover every pose.
+`elapsed` tracks movement time. `weight` rises from zero to one and falls
+back to zero. `weightedElapsed` accumulates time in proportion to weight,
+so a second at half weight adds half a second. Use it to slow a movement
+to a stop. Keep `apply` synchronous and free of side effects.
+
+```dart
+class Breathe extends ContinuousMotionEffectDelegate {
+  const Breathe() : super(
+    attack: const Duration(milliseconds: 300),
+    release: const Duration(milliseconds: 500),
+  );
+
+  @override
+  EffectBounds get bounds => const EffectBounds(maximumScale: 1.1);
+
+  @override
+  void apply(ContinuousMotionProgress progress, EffectTransform transform) {
+    final phase = (progress.elapsed.inMilliseconds % 2000) / 2000;
+    final swell = 4 * phase * (1 - phase);
+    transform.scale(1 + 0.1 * swell * progress.weight);
+  }
+}
+```
+
+## Apply a timed effect
+
+Timed effects start immediately, last 300 milliseconds, use `Curves.linear`
+and play once unless configured otherwise.
 
 ```dart
 const Motion(
-  effect: FadeInMotionEffect(),
+  effect: .fadeIn(),
   child: Text('Ready'),
 )
 
 const Motion(
-  effect: PulseFadeMotionEffect(minOpacity: 0.4),
-  child: Icon(Icons.favorite),
-)
-
-const Motion(
-  effect: ScaleInMotionEffect(scale: 0.6),
+  effect: .scaleIn(scale: 0.6),
   child: Icon(Icons.check),
 )
 
 const Motion(
-  effect: ScaleOutMotionEffect(scale: 0.6),
+  effect: .scaleOut(scale: 0.6),
   child: Icon(Icons.close),
 )
 
 const Motion(
-  effect: MoveMotionEffect(
+  effect: .move(
     begin: Offset(-24, 0),
     end: Offset.zero,
   ),
@@ -50,12 +132,12 @@ const Motion(
 )
 
 const Motion(
-  effect: RotateMotionEffect(degrees: 90),
+  effect: .rotate(degrees: 90),
   child: Icon(Icons.refresh),
 )
 
 const Motion(
-  effect: ShakeMotionEffect(
+  effect: .shake(
     offset: Offset(6, 0),
     count: 3,
     damping: 1,
@@ -66,27 +148,22 @@ const Motion(
 )
 ```
 
-`ScaleInMotionEffect.scale` is the starting size before the child reaches its
-normal size. `ScaleOutMotionEffect.scale` is the ending size after the child
+The `scale` argument of `.scaleIn()` is the starting size before the child reaches its
+normal size. The `scale` argument of `.scaleOut()` is the ending size after the child
 leaves its normal size. Both effects preserve the child's layout dimensions.
 
-`RotateMotionEffect.degrees` is the angle relative to the child's starting
+The `degrees` argument of `.rotate()` is the angle relative to the child's starting
 orientation. Positive values turn clockwise on screen; negative values turn
 counterclockwise. The child rotates around its center without changing layout.
 Set `degrees: 360` for a full turn.
 
-`PulseFadeMotionEffect` repeatedly dims from full opacity to `minOpacity` and
-back over each cycle. The default minimum is `0.5`, and one cycle lasts two
-seconds. Set `minOpacity` to zero to fade out completely or to one to remain
-fully visible. With reduced motion enabled, the child stays fully visible.
-
-`ShakeMotionEffect.offset` sets both direction and strength. Use a horizontal,
+The `offset` argument of `.shake()` sets both direction and strength. Use a horizontal,
 vertical, or diagonal offset, and reverse its coordinates to reverse the first
 excursion. `count` controls how many alternating excursions occur. Set
 `damping` to zero to retain the requested strength or one to taper it linearly
 toward rest.
 
-## Combine effects
+## Combine timed effects
 
 Use `Motion.list` to run effects concurrently or stagger them with independent
 delays:
@@ -94,8 +171,8 @@ delays:
 ```dart
 const Motion.list(
   effects: [
-    FadeInMotionEffect(),
-    ScaleInMotionEffect(
+    .fadeIn(),
+    .scaleIn(
       scale: 0.6,
       delay: Duration(milliseconds: 80),
     ),
@@ -108,7 +185,7 @@ The first effect is applied first, and each following effect composes around
 the result. Keep the effects list immutable after passing it to `Motion.list`.
 Each effect keeps its own delay, timing, playback, and lifecycle callbacks.
 
-## Choose startup behavior
+## Choose timed startup behavior
 
 Motion plays automatically when it first mounts. Set `startup` to display a
 static effect state instead:
@@ -117,7 +194,7 @@ static effect state instead:
 Motion(
   startup: MotionStartup.skip,
   controller: motionController,
-  effect: const FadeInMotionEffect(),
+  effect: const .fadeIn(),
   child: const Text('Saved'),
 )
 ```
@@ -137,7 +214,7 @@ For `Motion.list`, startup applies the same progress endpoint to every effect.
 A looping effect should already render equivalent states at progress `0` and
 `1`, so holding or skipping it produces the same resting appearance.
 
-## Control motion
+## Replay timed motion
 
 Pass a `MotionController` to control one or more motion widgets from calling
 code. The controller can be kept alongside other application state and shared
@@ -152,7 +229,7 @@ final motionController = MotionController();
 Motion(
   controller: motionController,
   startup: MotionStartup.skip,
-  effect: const FadeInMotionEffect(),
+  effect: const .fadeIn(),
   child: const Text('Saved'),
 )
 
@@ -169,7 +246,7 @@ while a call after completion replays a one-shot effect.
 
 Calling `play()` while no motion widgets are attached does nothing.
 
-## Lifecycle and interaction
+## Timed lifecycle and interaction
 
 `onStart` runs after an effect's delay. `onEnd` runs when a one-shot effect
 completes. Looping effects do not call `onEnd` while mounted, and canceled or
@@ -177,7 +254,7 @@ disposed effects are not reported as completed.
 
 ```dart
 Motion(
-  effect: FadeInMotionEffect(
+  effect: .fadeIn(
     onStart: handleMotionStarted,
     onEnd: handleMotionCompleted,
   ),
@@ -205,13 +282,14 @@ progress `0` and `1` visuals equivalent so cycles remain seamless. Be careful
 with a looping effect whose initial visual hides or displaces essential
 content, because reduced motion intentionally keeps that initial visual.
 
-## Create a custom effect
+## Create a custom timed effect
 
-Extend `MotionEffect` for a reusable one-shot or looping effect. The same effect
-works with `Motion` and `TextMotion`.
+Extend `MotionEffectDelegate` to define how a widget changes over a fixed
+duration. Use `effect: .custom(SlideInMotionEffect())` with either `Motion`
+or `TextMotion` to apply the same animation to a widget or each character.
 
 ```dart
-class SlideInMotionEffect extends MotionEffect {
+class SlideInMotionEffect extends MotionEffectDelegate {
   const SlideInMotionEffect()
     : super(duration: const Duration(milliseconds: 240));
 
@@ -244,7 +322,7 @@ and [Rauno Freiberg’s motion choreography](https://x.com/raunofreiberg/status/
 ```dart
 import 'package:oh_my_flutter/oh_my_flutter.dart';
 
-class FocusReveal extends MotionEffect {
+class FocusReveal extends MotionEffectDelegate {
   const FocusReveal() : super(duration: const Duration(milliseconds: 240));
 
   @override
@@ -265,7 +343,7 @@ effect, start at sigma `0` to keep the content sharp until that effect plays.
 import 'package:flutter/widgets.dart';
 import 'package:oh_my_flutter/oh_my_flutter.dart';
 
-class SoftDisintegration extends MotionEffect {
+class SoftDisintegration extends MotionEffectDelegate {
   const SoftDisintegration() : super(duration: const Duration(milliseconds: 360));
 
   @override
@@ -280,37 +358,17 @@ class SoftDisintegration extends MotionEffect {
 
 ### Declare bounds for brief or abrupt transformations
 
-Built-in effects and custom effects whose complete curved path is monotonic,
-such as the slide above with a non-overshooting curve, can leave `bounds` null.
-Account for the configured curve as part of that path: a monotonic formula may
-stop being monotonic when its curve overshoots or oscillates.
-
-An oscillating, abrupt, or short-lived custom effect must declare conservative
-bounds when its translation, growth, rotation, or blur can briefly extend
-beyond the reserved paint area. Use `maximumBlurSigma` to reserve room
-for a brief blur peak. If the exact range is difficult to calculate, give it
-extra room. The bounds reserve paint area for the effect.
-
-During setup, when Motion mounts or receives different effects, it evaluates
-65 evenly spaced timeline positions from `0` through `1`. Each position passes
-through the configured curve before Motion calls `apply`. These calls are the
-bounds samples: Motion uses their transformations to estimate the paint area
-the effect needs. They are unrelated to animation FPS, do not replace the
-normal `apply` calls made during visible playback, and are not repeated when a
-controller replays the same effects.
-
-A short-lived extreme can occur between two samples. The animation can still
-reach and paint that transformation, but its estimated visual space may be too
-small and clip the extreme. Checking more progress values would reduce the gap
-without guaranteeing that every possible peak is found, while also increasing
-effect setup work. The sample count is therefore not configurable; declare
-conservative `bounds` whenever the effect's complete range may not be
-represented by the 65 samples.
+A timed delegate can leave `bounds` unset for a gradual, one-way change
+such as the slide above. If the effect oscillates, changes abruptly or
+overshoots its endpoints, declare its furthest reach to avoid clipping.
+Include any overshoot introduced by the curve. For a brief blur, set
+`maximumBlurSigma` to the largest blur value. If the exact range is hard
+to calculate, allow a little extra room.
 
 ```dart
 import 'dart:math' as math;
 
-class JitterMotionEffect extends MotionEffect {
+class JitterMotionEffect extends MotionEffectDelegate {
   const JitterMotionEffect({required this.offset});
 
   final Offset offset;
@@ -335,7 +393,7 @@ class JitterMotionEffect extends MotionEffect {
 }
 ```
 
-For a brief scale pulse that may grow to `1.4`, declare a scale-only bound:
+For a brief scale pulse that may grow to `1.4`, declare a scale-only bound.
 
 ```dart
 @override
@@ -349,7 +407,7 @@ values below one require no additional paint area. Motion may keep more area
 available when it finds a larger translation, scale, or configured curve
 overshoot than the declared range.
 
-For a brief rotation that samples may miss, declare its largest absolute angle:
+For a brief rotation, declare the largest absolute angle it can reach.
 
 ```dart
 @override
@@ -361,7 +419,7 @@ EffectBounds get bounds =>
 
 ## Disintegrate content
 
-`DisintegrateMotionEffect` breaks a widget into rounded particles that shrink and
+`MotionEffect.disintegrate` breaks a widget into rounded particles that shrink and
 fade away. Direction controls travel rather than speed. Nonzero vectors are
 normalized; `Offset.zero` keeps every piece in place, including its random
 movement. The target particle size is 2.2 logical source pixels. Large
@@ -369,7 +427,7 @@ widgets may use larger pieces to keep the effect affordable.
 
 ```dart
 Motion(
-  effect: const DisintegrateMotionEffect(
+  effect: const .disintegrate(
     direction: Offset(0, -1),
     duration: Duration(seconds: 2),
   ),
@@ -388,7 +446,7 @@ the same captured content is reused until replay.
 Use `disintegrate` inside the same `apply` method as the other operations:
 
 ```dart
-class ShrinkingDisintegrateMotionEffect extends MotionEffect {
+class ShrinkingDisintegrateMotionEffect extends MotionEffectDelegate {
   const ShrinkingDisintegrateMotionEffect({
     super.duration = const Duration(seconds: 2),
     super.onEnd,
@@ -439,7 +497,7 @@ apply to self-playing motion.
 ```dart
 removalTransitionBuilder: (context, progress, child) => Motion.driven(
   progress: progress,
-  effect: const DisintegrateMotionEffect(direction: Offset(-1, -1)),
+  effect: const .disintegrate(direction: Offset(-1, -1)),
   child: child,
 ),
 ```

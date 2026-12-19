@@ -23,7 +23,7 @@ void main() {
         child: SizedBox(width: 120, height: 58),
       );
       await harness.mount(
-        effect: _BlurredBreakup(initialPose: initialPose),
+        effect: .custom(_BlurredBreakup(initialPose: initialPose)),
         child: child,
       );
       await harness.start();
@@ -33,7 +33,7 @@ void main() {
       final transitionedPixels = await harness.pixels(pixelRatio: 2);
 
       await tester.pumpWidget(const SizedBox.shrink());
-      await harness.mount(effect: const _BlurredBreakup(), child: child);
+      await harness.mount(effect: const .custom(_BlurredBreakup()), child: child);
       await harness.start();
       await tester.pump(const Duration(milliseconds: 80));
       final freshEarlyPixels = await harness.pixels(pixelRatio: 2);
@@ -43,7 +43,7 @@ void main() {
   }
 }
 
-class _BlurredBreakup extends MotionEffect {
+class _BlurredBreakup extends MotionEffectDelegate {
   const new({this.initialPose}) : super(duration: const Duration(milliseconds: 400));
 
   final double? initialPose;

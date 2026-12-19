@@ -1,12 +1,6 @@
 part of '../motion.dart';
 
-/// Moves a child between two logical-pixel offsets.
-///
-/// [begin] and [end] are paint offsets relative to the child's layout
-/// position. Movement does not affect surrounding layout, and hit testing
-/// follows the translated child.
-class MoveMotionEffect extends MotionEffect {
-  /// Creates an effect that moves from [begin] to [end].
+final class _MoveMotionEffect extends MotionEffectDelegate implements MotionEffect {
   const new({
     required this.begin,
     required this.end,
@@ -18,10 +12,8 @@ class MoveMotionEffect extends MotionEffect {
     super.onEnd,
   });
 
-  /// Starting logical-pixel offset from the child's layout position.
   final Offset begin;
 
-  /// Ending logical-pixel offset from the child's layout position.
   final Offset end;
 
   @override

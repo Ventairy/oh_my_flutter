@@ -1,14 +1,6 @@
 part of '../motion.dart';
 
-/// Shakes a child along [offset] before returning it to its layout position.
-///
-/// Each [count] adds one excursion in the opposite direction from the
-/// previous one. Positive offset coordinates determine the first direction,
-/// while negative coordinates reverse it. Translation happens during
-/// painting, so it does not change surrounding layout, and hit testing follows
-/// the translated child.
-class ShakeMotionEffect extends MotionEffect {
-  /// Creates an effect that shakes along [offset].
+final class _ShakeMotionEffect extends MotionEffectDelegate implements MotionEffect {
   const new({
     required this.offset,
     this.count = 3,
@@ -25,24 +17,10 @@ class ShakeMotionEffect extends MotionEffect {
          'damping must be finite and between zero and one.',
        );
 
-  /// Direction and logical-pixel strength of the shake.
-  ///
-  /// Use one non-zero coordinate for a horizontal or vertical shake, or both
-  /// coordinates for a diagonal shake. The effect always starts and finishes
-  /// at the child's layout position.
   final Offset offset;
 
-  /// Number of alternating excursions completed during one playback.
-  ///
-  /// This defaults to three and must be positive.
   final int count;
 
-  /// How strongly successive excursions lose displacement.
-  ///
-  /// A value of zero keeps the requested strength throughout playback. A
-  /// value of one linearly reduces it toward rest. Intermediate values apply
-  /// partial damping. This defaults to one and must be between zero and one,
-  /// inclusive.
   final double damping;
 
   @override

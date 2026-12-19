@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_flutter/oh_my_flutter.dart';
 
+part 'motion/shared_move_motion_effect.dart';
+
 const _childKey = Key('motion_child');
 
 Widget _testApp({
@@ -125,11 +127,11 @@ void main() {
       expect(
         (
           const Motion(
-            effect: FadeInMotionEffect(),
+            effect: .fadeIn(),
             child: SizedBox(),
           ).startup,
           const Motion.list(
-            effects: <MotionEffect>[FadeInMotionEffect()],
+            effects: <MotionEffect>[MotionEffect.fadeIn()],
             child: SizedBox(),
           ).startup,
         ),
@@ -144,7 +146,7 @@ void main() {
           _testApp(
             child: const Motion(
               startup: MotionStartup.play,
-              effect: FadeInMotionEffect(
+              effect: .fadeIn(
                 duration: Duration(milliseconds: 100),
               ),
               child: SizedBox(width: 40, height: 20),
@@ -166,7 +168,7 @@ void main() {
           _testApp(
             child: Motion(
               startup: MotionStartup.hold,
-              effect: FadeInMotionEffect(
+              effect: .fadeIn(
                 onStart: () => events.add('start'),
                 onEnd: () => events.add('end'),
               ),
@@ -202,7 +204,7 @@ void main() {
           _testApp(
             child: Motion(
               startup: MotionStartup.skip,
-              effect: FadeInMotionEffect(
+              effect: .fadeIn(
                 onStart: () => events.add('start'),
                 onEnd: () => events.add('end'),
               ),
@@ -237,8 +239,8 @@ void main() {
             child: const Motion.list(
               startup: MotionStartup.skip,
               effects: <MotionEffect>[
-                FadeInMotionEffect(),
-                ScaleInMotionEffect(scale: 0.4),
+                MotionEffect.fadeIn(),
+                MotionEffect.scaleIn(scale: 0.4),
               ],
               child: SizedBox(width: 40, height: 20),
             ),
@@ -260,8 +262,8 @@ void main() {
             child: const Motion.list(
               startup: MotionStartup.hold,
               effects: <MotionEffect>[
-                FadeInMotionEffect(),
-                ScaleInMotionEffect(scale: 0.4),
+                MotionEffect.fadeIn(),
+                MotionEffect.scaleIn(scale: 0.4),
               ],
               child: SizedBox(width: 40, height: 20),
             ),
@@ -285,7 +287,7 @@ void main() {
             child: Motion(
               controller: controller,
               startup: MotionStartup.skip,
-              effect: FadeInMotionEffect(
+              effect: .fadeIn(
                 delay: const Duration(milliseconds: 50),
                 duration: const Duration(milliseconds: 100),
                 onStart: () => events.add('start'),
@@ -318,7 +320,7 @@ void main() {
             disableAnimations: true,
             child: Motion(
               startup: MotionStartup.hold,
-              effect: FadeInMotionEffect(
+              effect: .fadeIn(
                 onStart: () => events.add('start'),
                 onEnd: () => events.add('end'),
               ),
@@ -348,7 +350,7 @@ void main() {
                 return Motion(
                   key: ValueKey<int>(generation),
                   startup: startup,
-                  effect: const FadeInMotionEffect(),
+                  effect: const .fadeIn(),
                   child: const SizedBox(width: 40, height: 20),
                 );
               },
@@ -380,7 +382,7 @@ void main() {
                 rebuild = setState;
                 return Motion(
                   startup: MotionStartup.hold,
-                  effect: MoveMotionEffect(
+                  effect: .move(
                     begin: Offset(begin, 0),
                     end: Offset.zero,
                   ),
@@ -408,7 +410,11 @@ void main() {
           _testApp(
             child: Motion(
               startup: MotionStartup.skip,
-              effect: FloatingMotionEffect(
+              effect: .shake(
+                offset: const Offset(0, 8),
+                count: 2,
+                damping: 0,
+                playback: .loop,
                 onStart: () => events.add('start'),
               ),
               child: const SizedBox(width: 40, height: 20),
@@ -436,7 +442,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const Motion(
-              effect: _SharedMoveMotionEffect(),
+              effect: .custom(_SharedMoveMotionEffect()),
               child: SizedBox(width: 40, height: 20),
             ),
           ),
@@ -448,7 +454,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const TextMotion(
-              effect: _SharedMoveMotionEffect(),
+              effect: .custom(_SharedMoveMotionEffect()),
               child: Text('AB'),
             ),
           ),
@@ -493,7 +499,7 @@ void main() {
               builder: (context, setState) {
                 rebuild = setState;
                 return Motion(
-                  effect: MoveMotionEffect(
+                  effect: .move(
                     begin: Offset(begin, 0),
                     end: Offset.zero,
                   ),
@@ -516,7 +522,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const Motion(
-              effect: _SharedMoveMotionEffect(),
+              effect: .custom(_SharedMoveMotionEffect()),
               child: SizedBox(width: 40, height: 20),
             ),
           ),
@@ -551,7 +557,7 @@ void main() {
       await tester.pumpWidget(
         _testApp(
           child: const Motion(
-            effect: _ScaleMotionEffect(duration: Duration.zero),
+            effect: .scaleIn(duration: Duration.zero),
             child: SizedBox(width: 40, height: 20),
           ),
         ),
@@ -569,7 +575,7 @@ void main() {
       await tester.pumpWidget(
         _testApp(
           child: const Motion(
-            effect: _ScaleMotionEffect(
+            effect: .scaleIn(
               delay: Duration(milliseconds: -1),
             ),
             child: SizedBox(width: 40, height: 20),
@@ -585,21 +591,21 @@ void main() {
 
     test('when floating distance is zero, it should reject construction', () {
       expect(
-        () => FloatingMotionEffect(distance: 0),
+        () => ContinuousMotionEffect.floating(distance: 0),
         throwsA(isA<AssertionError>()),
       );
     });
 
     test('when floating distance is not finite, it should reject construction', () {
       expect(
-        () => FloatingMotionEffect(distance: double.infinity),
+        () => ContinuousMotionEffect.floating(distance: double.infinity),
         throwsA(isA<AssertionError>()),
       );
     });
 
     test('when scale is not finite, it should reject construction', () {
       expect(
-        () => ScaleInMotionEffect(scale: double.infinity),
+        () => MotionEffect.scaleIn(scale: double.infinity),
         throwsA(isA<AssertionError>()),
       );
     });
@@ -610,7 +616,7 @@ void main() {
       await tester.pumpWidget(
         _testApp(
           child: const Motion(
-            effect: MoveMotionEffect(
+            effect: .move(
               begin: Offset(double.infinity, 0),
               end: Offset.zero,
             ),
@@ -631,7 +637,7 @@ void main() {
       await tester.pumpWidget(
         _testApp(
           child: const Motion(
-            effect: MoveMotionEffect(
+            effect: .move(
               begin: Offset.zero,
               end: Offset(0, double.infinity),
             ),
@@ -647,14 +653,14 @@ void main() {
     });
   });
 
-  group('FadeInMotionEffect', () {
+  group('MotionEffect.fadeIn', () {
     testWidgets(
       'when using defaults, it should fade from transparent to opaque',
       (tester) async {
         await tester.pumpWidget(
           _testApp(
             child: const Motion(
-              effect: FadeInMotionEffect(),
+              effect: .fadeIn(),
               child: SizedBox(width: 40, height: 20),
             ),
           ),
@@ -672,7 +678,7 @@ void main() {
     test(
       'when configured, it should expose custom playback values',
       () {
-        const effect = FadeInMotionEffect(
+        const effect = MotionEffect.fadeIn(
           duration: Duration(milliseconds: 500),
           curve: Curves.easeIn,
           playback: MotionPlayback.loop,
@@ -690,14 +696,14 @@ void main() {
     );
   });
 
-  group('ScaleInMotionEffect', () {
+  group('MotionEffect.scaleIn', () {
     testWidgets(
       'when using defaults, it should scale from zero to the child size',
       (tester) async {
         await tester.pumpWidget(
           _testApp(
             child: const Motion(
-              effect: ScaleInMotionEffect(),
+              effect: .scaleIn(),
               child: SizedBox(width: 40, height: 20),
             ),
           ),
@@ -718,7 +724,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const Motion(
-              effect: ScaleInMotionEffect(
+              effect: .scaleIn(
                 scale: 0.4,
                 duration: Duration(milliseconds: 400),
                 curve: Curves.easeIn,
@@ -743,7 +749,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const Motion(
-              effect: ScaleInMotionEffect(),
+              effect: .scaleIn(),
               child: SizedBox(key: _childKey, width: 40, height: 20),
             ),
           ),
@@ -765,7 +771,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: Motion(
-              effect: const ScaleInMotionEffect(),
+              effect: const .scaleIn(),
               child: _BuildCountingChild(onBuild: () => builds += 1),
             ),
           ),
@@ -785,7 +791,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: Motion(
-              effect: const ScaleInMotionEffect(
+              effect: const .scaleIn(
                 scale: 2,
                 duration: Duration(milliseconds: 100),
               ),
@@ -806,14 +812,14 @@ void main() {
     );
   });
 
-  group('MoveMotionEffect', () {
+  group('MotionEffect.move', () {
     testWidgets(
       'when moving, it should interpolate from begin to end',
       (tester) async {
         await tester.pumpWidget(
           _testApp(
             child: const Motion(
-              effect: MoveMotionEffect(
+              effect: .move(
                 begin: Offset(-20, 10),
                 end: Offset(40, 30),
                 duration: Duration(milliseconds: 400),
@@ -845,7 +851,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const Motion(
-              effect: MoveMotionEffect(
+              effect: .move(
                 begin: Offset.zero,
                 end: Offset(100, 50),
                 duration: Duration(milliseconds: 200),
@@ -871,7 +877,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const Motion(
-              effect: MoveMotionEffect(
+              effect: .move(
                 begin: Offset(-20, 10),
                 end: Offset(40, 30),
               ),
@@ -896,7 +902,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: Motion(
-              effect: const MoveMotionEffect(
+              effect: const .move(
                 begin: Offset.zero,
                 end: Offset(40, 0),
                 duration: Duration(milliseconds: 100),
@@ -925,7 +931,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: Motion(
-              effect: const MoveMotionEffect(
+              effect: const .move(
                 begin: Offset.zero,
                 end: Offset(40, 0),
               ),
@@ -942,14 +948,14 @@ void main() {
     );
   });
 
-  group('FloatingMotionEffect', () {
+  group('ContinuousMotionEffect.floating', () {
     testWidgets(
       'when using defaults, it should follow the balanced floating path',
       (tester) async {
         await tester.pumpWidget(
           _testApp(
-            child: const Motion(
-              effect: FloatingMotionEffect(),
+            child: const Motion.continuous(
+              effect: .floating(),
               child: SizedBox(key: _childKey, width: 40, height: 20),
             ),
           ),
@@ -980,10 +986,10 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           _testApp(
-            child: const Motion(
-              effect: FloatingMotionEffect(
+            child: const Motion.continuous(
+              effect: .floating(
                 distance: 12,
-                duration: Duration(milliseconds: 800),
+                period: Duration(milliseconds: 800),
               ),
               child: SizedBox(width: 40, height: 20),
             ),
@@ -1000,8 +1006,8 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           _testApp(
-            child: const Motion(
-              effect: FloatingMotionEffect(distance: 20),
+            child: const Motion.continuous(
+              effect: .floating(distance: 20),
               child: SizedBox(key: _childKey, width: 40, height: 20),
             ),
           ),
@@ -1022,12 +1028,11 @@ void main() {
         var taps = 0;
         await tester.pumpWidget(
           _testApp(
-            child: Motion(
-              effect: const FloatingMotionEffect(
+            child: Motion.continuous(
+              effect: const .floating(
                 distance: 20,
-                duration: Duration(milliseconds: 400),
+                period: Duration(milliseconds: 400),
               ),
-              interactive: true,
               child: GestureDetector(
                 key: _childKey,
                 behavior: HitTestBehavior.opaque,
@@ -1050,8 +1055,8 @@ void main() {
         var builds = 0;
         await tester.pumpWidget(
           _testApp(
-            child: Motion(
-              effect: const FloatingMotionEffect(),
+            child: Motion.continuous(
+              effect: const .floating(),
               child: _BuildCountingChild(onBuild: () => builds += 1),
             ),
           ),
@@ -1070,8 +1075,8 @@ void main() {
         var layouts = 0;
         await tester.pumpWidget(
           _testApp(
-            child: Motion(
-              effect: const FloatingMotionEffect(),
+            child: Motion.continuous(
+              effect: const .floating(),
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   layouts += 1;
@@ -1094,8 +1099,8 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           _testApp(
-            child: const Motion(
-              effect: FloatingMotionEffect(),
+            child: const Motion.continuous(
+              effect: .floating(),
               child: SizedBox(width: 40, height: 20),
             ),
           ),
@@ -1118,10 +1123,10 @@ void main() {
           _testApp(
             child: const Motion.list(
               effects: [
-                FadeInMotionEffect(
+                MotionEffect.fadeIn(
                   duration: Duration(milliseconds: 200),
                 ),
-                ScaleInMotionEffect(
+                MotionEffect.scaleIn(
                   scale: 0.5,
                   delay: Duration(milliseconds: 100),
                   duration: Duration(milliseconds: 200),
@@ -1152,9 +1157,9 @@ void main() {
           _testApp(
             child: const Motion.list(
               effects: [
-                FloatingMotionEffect(distance: 4),
-                FloatingMotionEffect(distance: 6),
-                FloatingMotionEffect(distance: 8),
+                MotionEffect.shake(count: 2, damping: 0, playback: .loop, offset: Offset(0, 4)),
+                MotionEffect.shake(count: 2, damping: 0, playback: .loop, offset: Offset(0, 6)),
+                MotionEffect.shake(count: 2, damping: 0, playback: .loop, offset: Offset(0, 8)),
               ],
               child: SizedBox(width: 40, height: 20),
             ),
@@ -1173,9 +1178,9 @@ void main() {
           _testApp(
             child: Motion.list(
               effects: const [
-                FadeInMotionEffect(),
-                ScaleInMotionEffect(),
-                MoveMotionEffect(begin: Offset.zero, end: Offset(8, 0)),
+                MotionEffect.fadeIn(),
+                MotionEffect.scaleIn(),
+                MotionEffect.move(begin: Offset.zero, end: Offset(8, 0)),
               ],
               child: _BuildCountingChild(onBuild: () => builds += 1),
             ),
@@ -1196,8 +1201,8 @@ void main() {
           _testApp(
             child: const Motion.list(
               effects: [
-                MoveMotionEffect(begin: Offset(10, 0), end: Offset.zero),
-                ScaleInMotionEffect(scale: 0.5),
+                MotionEffect.move(begin: Offset(10, 0), end: Offset.zero),
+                MotionEffect.scaleIn(scale: 0.5),
               ],
               child: SizedBox(key: _childKey, width: 40, height: 20),
             ),
@@ -1209,8 +1214,8 @@ void main() {
           _testApp(
             child: const Motion.list(
               effects: [
-                ScaleInMotionEffect(scale: 0.5),
-                MoveMotionEffect(begin: Offset(10, 0), end: Offset.zero),
+                MotionEffect.scaleIn(scale: 0.5),
+                MotionEffect.move(begin: Offset(10, 0), end: Offset.zero),
               ],
               child: SizedBox(key: _childKey, width: 40, height: 20),
             ),
@@ -1230,8 +1235,14 @@ void main() {
             disableAnimations: true,
             child: const Motion.list(
               effects: [
-                FadeInMotionEffect(delay: Duration(seconds: 1)),
-                FloatingMotionEffect(delay: Duration(seconds: 2)),
+                MotionEffect.fadeIn(delay: Duration(seconds: 1)),
+                MotionEffect.shake(
+                  offset: Offset(0, 8),
+                  count: 2,
+                  damping: 0,
+                  playback: .loop,
+                  delay: Duration(seconds: 2),
+                ),
               ],
               child: SizedBox(width: 40, height: 20),
             ),
@@ -1258,7 +1269,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: Motion(
-              effect: const FadeInMotionEffect(
+              effect: const .fadeIn(
                 duration: Duration(milliseconds: 100),
               ),
               child: GestureDetector(
@@ -1282,7 +1293,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: Motion(
-              effect: const FadeInMotionEffect(
+              effect: const .fadeIn(
                 duration: Duration(milliseconds: 100),
               ),
               interactive: true,
@@ -1307,7 +1318,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: Motion(
-              effect: const FadeInMotionEffect(
+              effect: const .fadeIn(
                 duration: Duration(milliseconds: 100),
               ),
               child: GestureDetector(
@@ -1332,7 +1343,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: Motion(
-              effect: const FadeInMotionEffect(
+              effect: const .fadeIn(
                 delay: Duration(milliseconds: 100),
               ),
               child: GestureDetector(
@@ -1356,7 +1367,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: Motion(
-              effect: const FadeInMotionEffect(
+              effect: const .fadeIn(
                 delay: Duration(milliseconds: 100),
               ),
               interactive: true,
@@ -1382,10 +1393,10 @@ void main() {
           _testApp(
             child: Motion.list(
               effects: const <MotionEffect>[
-                FadeInMotionEffect(
+                MotionEffect.fadeIn(
                   duration: Duration(milliseconds: 100),
                 ),
-                ScaleInMotionEffect(
+                MotionEffect.scaleIn(
                   delay: Duration(milliseconds: 200),
                   duration: Duration(milliseconds: 100),
                 ),
@@ -1413,10 +1424,10 @@ void main() {
           _testApp(
             child: Motion.list(
               effects: const [
-                FadeInMotionEffect(
+                MotionEffect.fadeIn(
                   duration: Duration(milliseconds: 100),
                 ),
-                ScaleInMotionEffect(
+                MotionEffect.scaleIn(
                   duration: Duration(milliseconds: 200),
                 ),
               ],
@@ -1443,7 +1454,7 @@ void main() {
           _testApp(
             disableAnimations: true,
             child: Motion(
-              effect: const FadeInMotionEffect(),
+              effect: const .fadeIn(),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => taps += 1,
@@ -1468,7 +1479,7 @@ void main() {
           _testApp(
             child: Motion(
               controller: controller,
-              effect: const _ScaleMotionEffect(
+              effect: const .scaleIn(
                 duration: Duration(milliseconds: 100),
               ),
               child: const SizedBox(width: 40, height: 20),
@@ -1492,7 +1503,7 @@ void main() {
           _testApp(
             child: Motion(
               controller: controller,
-              effect: const _ScaleMotionEffect(
+              effect: const .scaleIn(
                 duration: Duration(milliseconds: 100),
                 delay: Duration(milliseconds: 100),
               ),
@@ -1523,11 +1534,11 @@ void main() {
             child: Motion.list(
               controller: controller,
               effects: [
-                FadeInMotionEffect(
+                MotionEffect.fadeIn(
                   duration: const Duration(milliseconds: 100),
                   onStart: () => events.add('first'),
                 ),
-                ScaleInMotionEffect(
+                MotionEffect.scaleIn(
                   duration: const Duration(milliseconds: 100),
                   delay: const Duration(milliseconds: 50),
                   onStart: () => events.add('second'),
@@ -1559,7 +1570,7 @@ void main() {
             disableAnimations: true,
             child: Motion(
               controller: controller,
-              effect: FadeInMotionEffect(
+              effect: .fadeIn(
                 onStart: () => events.add('start'),
                 onEnd: () => events.add('end'),
               ),
@@ -1587,8 +1598,11 @@ void main() {
           _testApp(
             child: Motion(
               controller: controller,
-              effect: const FloatingMotionEffect(
-                distance: 8,
+              effect: const .shake(
+                count: 2,
+                damping: 0,
+                playback: .loop,
+                offset: Offset(0, 8),
                 duration: Duration(milliseconds: 100),
               ),
               child: const SizedBox(width: 40, height: 20),
@@ -1613,7 +1627,7 @@ void main() {
           _testApp(
             child: Motion(
               controller: controller,
-              effect: const FadeInMotionEffect(
+              effect: const .fadeIn(
                 duration: Duration(milliseconds: 100),
               ),
               child: GestureDetector(
@@ -1648,15 +1662,15 @@ void main() {
             child: const Stack(
               children: [
                 Motion(
-                  effect: ScaleInMotionEffect(),
+                  effect: .scaleIn(),
                   child: SizedBox(width: 4, height: 4),
                 ),
                 Motion(
-                  effect: MoveMotionEffect(begin: Offset.zero, end: Offset(4, 0)),
+                  effect: .move(begin: Offset.zero, end: Offset(4, 0)),
                   child: SizedBox(width: 4, height: 4),
                 ),
-                Motion(
-                  effect: FloatingMotionEffect(),
+                Motion.continuous(
+                  effect: .floating(),
                   child: SizedBox(width: 4, height: 4),
                 ),
               ],
@@ -1682,8 +1696,8 @@ void main() {
             child: Stack(
               children: List<Widget>.generate(
                 200,
-                (_) => const Motion(
-                  effect: FloatingMotionEffect(),
+                (_) => const Motion.continuous(
+                  effect: .floating(),
                   child: SizedBox(width: 4, height: 4),
                 ),
               ),
@@ -1704,8 +1718,8 @@ void main() {
             child: Stack(
               children: List<Widget>.generate(
                 200,
-                (_) => const Motion(
-                  effect: FloatingMotionEffect(),
+                (_) => const Motion.continuous(
+                  effect: .floating(),
                   child: SizedBox(width: 4, height: 4),
                 ),
               ),
@@ -1726,7 +1740,7 @@ void main() {
               children: List<Widget>.generate(
                 200,
                 (_) => const Motion(
-                  effect: FadeInMotionEffect(
+                  effect: .fadeIn(
                     duration: Duration(milliseconds: 100),
                   ),
                   child: SizedBox(width: 4, height: 4),
@@ -1766,7 +1780,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const Motion(
-              effect: _ScaleMotionEffect(
+              effect: .scaleIn(
                 duration: Duration(milliseconds: 100),
                 delay: Duration(milliseconds: 100),
               ),
@@ -1792,7 +1806,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const Motion(
-              effect: _ScaleMotionEffect(
+              effect: .scaleIn(
                 duration: Duration(milliseconds: 100),
                 delay: Duration(milliseconds: 100),
               ),
@@ -1820,7 +1834,7 @@ void main() {
               builder: (context, setState) {
                 rebuild = setState;
                 return const Motion(
-                  effect: _ScaleMotionEffect(
+                  effect: .scaleIn(
                     duration: Duration(milliseconds: 100),
                     delay: Duration(milliseconds: 100),
                   ),
@@ -1854,7 +1868,7 @@ void main() {
               builder: (context, setState) {
                 rebuild = setState;
                 return Motion(
-                  effect: _ScaleMotionEffect(
+                  effect: .scaleIn(
                     duration: const Duration(milliseconds: 100),
                     delay: delay,
                   ),
@@ -1890,7 +1904,7 @@ void main() {
               builder: (context, setState) {
                 rebuild = setState;
                 return Motion(
-                  effect: _ScaleMotionEffect(
+                  effect: .scaleIn(
                     duration: const Duration(milliseconds: 100),
                     delay: delay,
                   ),
@@ -1919,7 +1933,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const Motion(
-              effect: _ScaleMotionEffect(
+              effect: .scaleIn(
                 duration: Duration(milliseconds: 100),
                 curve: Curves.easeIn,
               ),
@@ -1942,7 +1956,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: const Motion(
-              effect: _ScaleMotionEffect(
+              effect: .scaleIn(
                 duration: Duration(milliseconds: 100),
               ),
               child: SizedBox(width: 40, height: 20),
@@ -1972,7 +1986,7 @@ void main() {
               builder: (context, setState) {
                 rebuild = setState;
                 return Motion(
-                  effect: _ScaleMotionEffect(duration: duration),
+                  effect: .scaleIn(duration: duration),
                   child: const SizedBox(width: 40, height: 20),
                 );
               },
@@ -2002,7 +2016,7 @@ void main() {
               builder: (context, setState) {
                 rebuild = setState;
                 return Motion(
-                  effect: const _ScaleMotionEffect(
+                  effect: const .scaleIn(
                     duration: Duration(milliseconds: 100),
                   ),
                   key: motionKey,
@@ -2031,8 +2045,8 @@ void main() {
               rebuild = setState;
               return _testApp(
                 tickersEnabled: tickersEnabled,
-                child: const Motion(
-                  effect: FloatingMotionEffect(),
+                child: const Motion.continuous(
+                  effect: .floating(),
                   child: SizedBox(width: 40, height: 20),
                 ),
               );
@@ -2057,8 +2071,8 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           _testApp(
-            child: const Motion(
-              effect: FloatingMotionEffect(),
+            child: const Motion.continuous(
+              effect: .floating(),
               child: SizedBox(width: 40, height: 20),
             ),
           ),
@@ -2075,8 +2089,8 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           _testApp(
-            child: const Motion(
-              effect: FloatingMotionEffect(delay: Duration(seconds: 1)),
+            child: const Motion.continuous(
+              effect: .floating(delay: Duration(seconds: 1)),
               child: SizedBox(width: 40, height: 20),
             ),
           ),
@@ -2097,7 +2111,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: Motion(
-              effect: FadeInMotionEffect(
+              effect: .fadeIn(
                 delay: const Duration(milliseconds: 100),
                 duration: const Duration(milliseconds: 100),
                 onStart: () => events.add('start'),
@@ -2120,7 +2134,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: Motion(
-              effect: FadeInMotionEffect(
+              effect: .fadeIn(
                 delay: const Duration(milliseconds: 100),
                 duration: const Duration(milliseconds: 100),
                 onStart: () => events.add('start'),
@@ -2143,7 +2157,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: Motion(
-              effect: FadeInMotionEffect(
+              effect: .fadeIn(
                 duration: const Duration(milliseconds: 100),
                 onStart: () => events.add('start'),
                 onEnd: () => events.add('end'),
@@ -2166,12 +2180,12 @@ void main() {
           _testApp(
             child: Motion.list(
               effects: <MotionEffect>[
-                FadeInMotionEffect(
+                MotionEffect.fadeIn(
                   duration: const Duration(milliseconds: 100),
                   onStart: () => events.add('first start'),
                   onEnd: () => events.add('first end'),
                 ),
-                ScaleInMotionEffect(
+                MotionEffect.scaleIn(
                   delay: const Duration(milliseconds: 50),
                   duration: const Duration(milliseconds: 100),
                   onStart: () => events.add('second start'),
@@ -2200,7 +2214,11 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: Motion(
-              effect: FloatingMotionEffect(
+              effect: .shake(
+                offset: const Offset(0, 8),
+                count: 2,
+                damping: 0,
+                playback: .loop,
                 duration: const Duration(milliseconds: 100),
                 onStart: () => events.add('start'),
               ),
@@ -2227,7 +2245,7 @@ void main() {
               return _testApp(
                 tickersEnabled: tickersEnabled,
                 child: Motion(
-                  effect: FadeInMotionEffect(
+                  effect: .fadeIn(
                     duration: const Duration(milliseconds: 100),
                     onStart: () => events.add('start'),
                     onEnd: () => events.add('end'),
@@ -2257,7 +2275,7 @@ void main() {
               builder: (context, setState) {
                 rebuild = setState;
                 return Motion(
-                  effect: FadeInMotionEffect(
+                  effect: .fadeIn(
                     duration: const Duration(seconds: 1),
                     onStart: () => events.add('start'),
                   ),
@@ -2281,7 +2299,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: Motion(
-              effect: FadeInMotionEffect(
+              effect: .fadeIn(
                 duration: const Duration(seconds: 1),
                 onStart: () => events.add('start'),
                 onEnd: () => events.add('end'),
@@ -2304,7 +2322,7 @@ void main() {
         await tester.pumpWidget(
           _testApp(
             child: Motion(
-              effect: FadeInMotionEffect(
+              effect: .fadeIn(
                 delay: const Duration(seconds: 1),
                 onStart: () => events.add('start'),
                 onEnd: () => events.add('end'),
@@ -2328,7 +2346,7 @@ void main() {
           _testApp(
             disableAnimations: true,
             child: Motion(
-              effect: FadeInMotionEffect(
+              effect: .fadeIn(
                 delay: const Duration(seconds: 1),
                 onStart: () => events.add('start'),
                 onEnd: () => events.add('end'),
@@ -2357,7 +2375,7 @@ void main() {
               disableAnimations: settings.disableAnimations,
               reduceMotion: settings.reduceMotion,
               child: const Motion(
-                effect: _ScaleMotionEffect(delay: Duration(seconds: 1)),
+                effect: .scaleIn(delay: Duration(seconds: 1)),
                 child: SizedBox(width: 40, height: 20),
               ),
             ),
@@ -2374,8 +2392,8 @@ void main() {
             _testApp(
               disableAnimations: settings.disableAnimations,
               reduceMotion: settings.reduceMotion,
-              child: const Motion(
-                effect: FloatingMotionEffect(),
+              child: const Motion.continuous(
+                effect: .floating(),
                 child: SizedBox(width: 40, height: 20),
               ),
             ),
@@ -2398,7 +2416,7 @@ void main() {
                   disableAnimations: settings.disableAnimations && preferenceEnabled,
                   reduceMotion: settings.reduceMotion && preferenceEnabled,
                   child: const Motion(
-                    effect: _ScaleMotionEffect(),
+                    effect: .scaleIn(),
                     child: SizedBox(width: 40, height: 20),
                   ),
                 );
@@ -2416,8 +2434,8 @@ void main() {
     testWidgets('when reduced motion starts during looping motion, it should stop at rest', (tester) async {
       Widget scene({required bool reduceMotion}) => _testApp(
         reduceMotion: reduceMotion,
-        child: const Motion(
-          effect: FloatingMotionEffect(),
+        child: const Motion.continuous(
+          effect: .floating(),
           child: SizedBox(width: 40, height: 20),
         ),
       );
@@ -2428,25 +2446,6 @@ void main() {
       expect((_translationY(tester).abs() < 0.01, tester.hasRunningAnimations), (true, false));
     });
   });
-}
-
-class _ScaleMotionEffect extends ScaleInMotionEffect {
-  const new({
-    super.delay,
-    super.duration,
-    super.curve,
-  }) : super(scale: 0);
-}
-
-class _SharedMoveMotionEffect extends MotionEffect {
-  const new();
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform
-      ..fade(progress)
-      ..translate(x: 20 * (1 - progress), y: 0);
-  }
 }
 
 class _BuildCountingChild extends StatelessWidget {

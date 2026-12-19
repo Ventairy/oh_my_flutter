@@ -1,8 +1,6 @@
 part of '../motion.dart';
 
-/// Fades a child from transparent to fully opaque.
-class FadeInMotionEffect extends MotionEffect {
-  /// Creates a fade-in effect.
+final class _FadeInMotionEffect extends MotionEffectDelegate implements MotionEffect {
   const new({
     super.delay,
     super.duration,

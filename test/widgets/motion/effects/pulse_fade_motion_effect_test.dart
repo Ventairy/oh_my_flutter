@@ -27,37 +27,22 @@ double _motionOpacity(WidgetTester tester) {
   return (property as DiagnosticsProperty<double>).value!;
 }
 
-double _textOpacity(WidgetTester tester) {
-  final renderObject = tester.renderObject<RenderObject>(
-    find.descendant(
-      of: find.byType(TextMotion),
-      matching: find.byWidgetPredicate(
-        (widget) => widget.runtimeType.toString() == '_OptimizedTextMotion',
-      ),
-    ),
-  );
-  final property = renderObject.toDiagnosticsNode().getProperties().singleWhere(
-    (property) => property.name == 'characterOpacities',
-  );
-  return (property as DiagnosticsProperty<Iterable<double>>).value!.single;
-}
-
 void main() {
-  group('PulseFadeMotionEffect', () {
+  group('ContinuousMotionEffect.pulseFade', () {
     test('when created, it should use neutral looping defaults', () {
-      const effect = PulseFadeMotionEffect();
+      const effect = ContinuousMotionEffect.pulseFade();
 
       expect(
-        (effect.minOpacity, effect.delay, effect.duration, effect.curve, effect.playback),
-        (0.5, Duration.zero, const Duration(seconds: 2), Curves.linear, MotionPlayback.loop),
+        (effect.delay, effect.attack, effect.release),
+        (Duration.zero, Duration.zero, const Duration(milliseconds: 200)),
       );
     });
 
     testWidgets('when using defaults, it should dim and restore smoothly', (tester) async {
       await tester.pumpWidget(
         _testApp(
-          child: const Motion(
-            effect: PulseFadeMotionEffect(),
+          child: const Motion.continuous(
+            effect: .pulseFade(),
             child: SizedBox(width: 40, height: 20),
           ),
         ),
@@ -87,10 +72,10 @@ void main() {
     testWidgets('when configured, it should use the chosen fade depth and cycle duration', (tester) async {
       await tester.pumpWidget(
         _testApp(
-          child: const Motion(
-            effect: PulseFadeMotionEffect(
+          child: const Motion.continuous(
+            effect: .pulseFade(
               minOpacity: 0.2,
-              duration: Duration(milliseconds: 400),
+              period: Duration(milliseconds: 400),
             ),
             child: SizedBox(width: 40, height: 20),
           ),
@@ -104,8 +89,8 @@ void main() {
     testWidgets('when a cycle ends, it should keep looping without an opacity jump', (tester) async {
       await tester.pumpWidget(
         _testApp(
-          child: const Motion(
-            effect: PulseFadeMotionEffect(),
+          child: const Motion.continuous(
+            effect: .pulseFade(),
             child: SizedBox(width: 40, height: 20),
           ),
         ),
@@ -124,8 +109,8 @@ void main() {
       await tester.pumpWidget(
         _testApp(
           disableAnimations: true,
-          child: const Motion(
-            effect: PulseFadeMotionEffect(minOpacity: 0),
+          child: const Motion.continuous(
+            effect: .pulseFade(minOpacity: 0),
             child: SizedBox(width: 40, height: 20),
           ),
         ),
@@ -134,23 +119,23 @@ void main() {
       expect((_motionOpacity(tester), tester.hasRunningAnimations), (1, false));
     });
 
-    testWidgets('when used by TextMotion, it should fade a visible character', (tester) async {
+    testWidgets('when wrapping text, it should fade the whole child', (tester) async {
       await tester.pumpWidget(
         _testApp(
-          child: const TextMotion(
-            effect: PulseFadeMotionEffect(),
+          child: const Motion.continuous(
+            effect: .pulseFade(),
             child: Text('A'),
           ),
         ),
       );
       await tester.pump(const Duration(seconds: 1));
 
-      expect(_textOpacity(tester), closeTo(0.5, 0.001));
+      expect(_motionOpacity(tester), closeTo(0.5, 0.001));
     });
 
     for (final opacity in <double>[-0.1, 1.1, double.nan]) {
       test('when minOpacity is $opacity, it should reject construction', () {
-        expect(() => PulseFadeMotionEffect(minOpacity: opacity), throwsA(isA<AssertionError>()));
+        expect(() => ContinuousMotionEffect.pulseFade(minOpacity: opacity), throwsA(isA<AssertionError>()));
       });
     }
   });

@@ -7,6 +7,8 @@ import 'package:oh_my_flutter/oh_my_flutter.dart';
 
 import 'disintegrate_test_harness.dart';
 
+part 'small_blur_pulse.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -81,7 +83,7 @@ abstract final class _SmallManagedGaussianFixture {
       acknowledgeFullDensityGaussian: acknowledge,
     );
     await harness.mount(
-      effect: _SmallBlurPulse(sigma),
+      effect: .custom(_SmallBlurPulse(sigma)),
       canvasSize: size.height > 450 ? Size(360, size.height) : const Size(360, 450),
       child: ColoredBox(
         color: const Color(0x80603020),
@@ -109,18 +111,5 @@ abstract final class _SmallManagedGaussianFixture {
       frame.length,
       frame.length == 16 ? frame[14] : null,
     );
-  }
-}
-
-class _SmallBlurPulse extends MotionEffect {
-  const new(this.sigma);
-
-  final double sigma;
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform
-      ..disintegrate(progress: 0.25, direction: const Offset(1, -0.6))
-      ..blur(sigma);
   }
 }

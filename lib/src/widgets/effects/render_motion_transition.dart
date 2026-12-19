@@ -2,9 +2,10 @@ part of '../motion/motion.dart';
 
 /// Paints one widget through a composed list of motion effects.
 class _RenderMotionTransition extends RenderProxyBox implements RestingPaintTransform {
-  new({required List<_MotionApplication> applications})
+  new({required List<_MotionApplication> applications, required _ContinuousApplication? continuous})
     : _applications = applications,
-      _bounds = _EffectGeometry.boundsFor(applications) {
+      _continuous = continuous,
+      _bounds = _EffectGeometry.boundsFor(applications: applications, continuous: continuous) {
     _updateMotionState();
   }
 
@@ -26,18 +27,20 @@ class _RenderMotionTransition extends RenderProxyBox implements RestingPaintTran
   final EffectTransform _effectTransform = EffectTransform._();
   late final VoidCallback _animationListener = _updateMotionState;
 
-  List<_MotionApplication> get applications => _applications;
+  _ContinuousApplication? _continuous;
   List<_MotionApplication> _applications;
-  set applications(List<_MotionApplication> value) {
-    if (listEquals(_applications, value)) {
+
+  void update({required List<_MotionApplication> applications, required _ContinuousApplication? continuous}) {
+    if (_continuous == continuous && listEquals(_applications, applications)) {
       return;
     }
     if (attached) {
       _detachAnimations();
     }
-    _applications = value;
+    _applications = applications;
+    _continuous = continuous;
     _fadedFilter = null;
-    _bounds = _EffectGeometry.boundsFor(value);
+    _bounds = _EffectGeometry.boundsFor(applications: applications, continuous: continuous);
     if (attached) {
       _attachAnimations();
     }
@@ -218,6 +221,12 @@ class _RenderMotionTransition extends RenderProxyBox implements RestingPaintTran
   }
 
   @override
+  bool paintsChild(RenderObject child) {
+    assert(identical(child, this.child), 'The child must be attached to this Motion.');
+    return _paintsChild;
+  }
+
+  @override
   void paint(PaintingContext context, Offset offset) {
     if (_usesBlurLayer) {
       context.pushLayer(
@@ -295,7 +304,11 @@ class _RenderMotionTransition extends RenderProxyBox implements RestingPaintTran
     final hadTransform = _hasTransform;
     final previousAlpha = _alpha;
     final previousSigma = _effectTransform._blurSigma;
-    _effectTransform._apply(_applications);
+    if (_continuous case final movement?) {
+      movement.timeline.apply(_effectTransform);
+    } else {
+      _effectTransform._apply(_applications);
+    }
     final transformChanged =
         _scale != _effectTransform._scale ||
         _cosine != _effectTransform._cosine ||
@@ -364,12 +377,14 @@ class _RenderMotionTransition extends RenderProxyBox implements RestingPaintTran
   }
 
   void _attachAnimations() {
+    _continuous?.timeline.addListener(_animationListener);
     for (final effect in _applications) {
       effect.animation.addListener(_animationListener);
     }
   }
 
   void _detachAnimations() {
+    _continuous?.timeline.removeListener(_animationListener);
     for (final effect in _applications) {
       effect.animation.removeListener(_animationListener);
     }

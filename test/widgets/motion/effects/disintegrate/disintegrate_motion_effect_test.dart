@@ -14,7 +14,7 @@ import 'disintegrate_test_harness.dart';
 
 void main() {
   test('when using defaults, it should follow standard Motion timing', () {
-    const effect = DisintegrateMotionEffect(direction: Offset.zero);
+    const effect = MotionEffect.disintegrate(direction: Offset.zero);
     expect(
       (effect.duration, effect.delay, effect.curve, effect.playback),
       (const Duration(milliseconds: 300), Duration.zero, Curves.linear, MotionPlayback.once),
@@ -23,7 +23,7 @@ void main() {
 
   testWidgets('when held, it should keep the child without preparing a snapshot', (tester) async {
     final harness = DisintegrateTestHarness(tester);
-    await harness.mount(effect: const DisintegrateMotionEffect(direction: Offset.zero));
+    await harness.mount(effect: const .disintegrate(direction: Offset.zero));
     expect(harness.calls, isEmpty);
   });
 
@@ -37,7 +37,7 @@ void main() {
           child: TextMotion(
             controller: controller,
             startup: .hold,
-            effect: DisintegrateMotionEffect(direction: Offset.zero, onStart: () => starts++),
+            effect: .disintegrate(direction: Offset.zero, onStart: () => starts++),
             child: const Text('Motion'),
           ),
         ),
@@ -66,7 +66,7 @@ void main() {
             builder: (context, visible, _) => Motion(
               controller: harness.motionController,
               startup: .hold,
-              effect: ConfiguredDisintegrateEffect(progress: visible ? null : 1),
+              effect: .custom(ConfiguredDisintegrateEffect(progress: visible ? null : 1)),
               child: const ColoredBox(color: Color(0xFF112233), child: SizedBox(width: 100, height: 60)),
             ),
           ),
@@ -85,7 +85,7 @@ void main() {
     final harness = DisintegrateTestHarness(tester, native: true)..firstFrame = Completer<Object?>();
     var starts = 0;
     await harness.mount(
-      effect: DisintegrateMotionEffect(direction: Offset.zero, onStart: () => starts++),
+      effect: .disintegrate(direction: Offset.zero, onStart: () => starts++),
     );
     await harness.start();
     final before = starts;
@@ -100,7 +100,7 @@ void main() {
     final harness = DisintegrateTestHarness(tester);
     final callbacks = <String>[];
     await harness.mount(
-      effect: DisintegrateMotionEffect(
+      effect: .disintegrate(
         direction: Offset.zero,
         onStart: () => callbacks.add('start'),
         onEnd: () => callbacks.add('end'),
@@ -114,12 +114,12 @@ void main() {
 
   testWidgets('when direction magnitude changes, it should render the same particle path', (tester) async {
     final harness = DisintegrateTestHarness(tester);
-    await harness.mount(effect: const ComposedDisintegrateEffect(direction: Offset(1, -1)));
+    await harness.mount(effect: const .custom(ComposedDisintegrateEffect(direction: Offset(1, -1))));
     await harness.start();
     await tester.pump(const Duration(milliseconds: 700));
     final first = await harness.pixels();
     await tester.pumpWidget(const SizedBox.shrink());
-    await harness.mount(effect: const ComposedDisintegrateEffect(direction: Offset(100, -100)));
+    await harness.mount(effect: const .custom(ComposedDisintegrateEffect(direction: Offset(100, -100))));
     await harness.start();
     await tester.pump(const Duration(milliseconds: 700));
     final second = await harness.pixels();
@@ -128,12 +128,12 @@ void main() {
 
   testWidgets('when scale changes operation order, it should change the rendered particle field', (tester) async {
     final harness = DisintegrateTestHarness(tester);
-    await harness.mount(effect: const ComposedDisintegrateEffect());
+    await harness.mount(effect: const .custom(ComposedDisintegrateEffect()));
     await harness.start();
     await tester.pump(const Duration(milliseconds: 700));
     final first = await harness.pixels();
     await tester.pumpWidget(const SizedBox.shrink());
-    await harness.mount(effect: const ComposedDisintegrateEffect(scaleFirst: true));
+    await harness.mount(effect: const .custom(ComposedDisintegrateEffect(scaleFirst: true)));
     await harness.start();
     await tester.pump(const Duration(milliseconds: 700));
     final second = await harness.pixels();
@@ -142,12 +142,12 @@ void main() {
 
   testWidgets('when two disintegrations are composed, it should preserve both stages', (tester) async {
     final harness = DisintegrateTestHarness(tester);
-    await harness.mount(effect: const ComposedDisintegrateEffect());
+    await harness.mount(effect: const .custom(ComposedDisintegrateEffect()));
     await harness.start();
     await tester.pump(const Duration(milliseconds: 700));
     final first = await harness.pixels();
     await tester.pumpWidget(const SizedBox.shrink());
-    await harness.mount(effect: const ComposedDisintegrateEffect(secondStage: true));
+    await harness.mount(effect: const .custom(ComposedDisintegrateEffect(secondStage: true)));
     await harness.start();
     await tester.pump(const Duration(milliseconds: 700));
     final second = await harness.pixels();
@@ -159,7 +159,7 @@ void main() {
     var completions = 0;
     await harness.mount(
       reducedMotion: true,
-      effect: DisintegrateMotionEffect(direction: Offset.zero, onEnd: () => completions++),
+      effect: .disintegrate(direction: Offset.zero, onEnd: () => completions++),
     );
     await harness.start();
     expect((harness.calls.isEmpty, completions), (true, 1));
@@ -172,7 +172,7 @@ void main() {
         textDirection: .ltr,
         child: Center(
           child: Motion(
-            effect: DisintegrateMotionEffect(direction: Offset.zero, onStart: () => starts++),
+            effect: .disintegrate(direction: Offset.zero, onStart: () => starts++),
             child: const SizedBox(width: 100, height: 60),
           ),
         ),
@@ -192,7 +192,7 @@ void main() {
             controller: harness.motionController,
             startup: .hold,
             stagger: const Duration(milliseconds: 100),
-            effect: DisintegrateMotionEffect(
+            effect: .disintegrate(
               direction: Offset.zero,
               duration: const Duration(milliseconds: 300),
               onEnd: () => finishes++,
@@ -212,7 +212,7 @@ void main() {
 
   testWidgets('when replaying, it should capture again and release the previous image', (tester) async {
     final harness = DisintegrateTestHarness(tester, native: true);
-    await harness.mount(effect: const DisintegrateMotionEffect(direction: Offset.zero));
+    await harness.mount(effect: const .disintegrate(direction: Offset.zero));
     await harness.start();
     await tester.pump(const Duration(milliseconds: 100));
     await harness.start();
@@ -224,7 +224,7 @@ void main() {
       tester,
     ) async {
       final harness = DisintegrateTestHarness(tester, native: true);
-      await harness.mount(effect: _HeldNativeBlur(initialProgress: initialProgress));
+      await harness.mount(effect: .custom(_HeldNativeBlur(initialProgress: initialProgress)));
       await harness.start();
       await tester.pump(const Duration(milliseconds: 100));
       final firstFilter = tester.layers.whereType<ImageFilterLayer>().single.imageFilter;
@@ -260,7 +260,7 @@ void main() {
       }
       return null;
     });
-    await harness.mount(effect: const _HeldNativeBlur(translate: true));
+    await harness.mount(effect: const .custom(_HeldNativeBlur(translate: true)));
     await harness.start();
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 100));
@@ -282,7 +282,7 @@ void main() {
               Motion(
                 controller: harness.motionController,
                 startup: .hold,
-                effect: const DisintegrateMotionEffect(direction: Offset.zero),
+                effect: const .disintegrate(direction: Offset.zero),
                 child: const SizedBox(width: 100, height: 60),
               ),
           ],
@@ -299,7 +299,7 @@ void main() {
   for (final progress in [-2.0, 0.0]) {
     testWidgets('when progress is $progress, it should preserve the original pixels', (tester) async {
       final harness = DisintegrateTestHarness(tester);
-      await harness.mount(effect: ConfiguredDisintegrateEffect(progress: progress));
+      await harness.mount(effect: .custom(ConfiguredDisintegrateEffect(progress: progress)));
       final original = await harness.pixels();
       await harness.start();
       expect(await harness.pixels(), original);
@@ -309,7 +309,7 @@ void main() {
   for (final progress in [1.0, 4.0]) {
     testWidgets('when progress is $progress, it should remove the original completely', (tester) async {
       final harness = DisintegrateTestHarness(tester);
-      await harness.mount(effect: ConfiguredDisintegrateEffect(progress: progress));
+      await harness.mount(effect: .custom(ConfiguredDisintegrateEffect(progress: progress)));
       await harness.start();
       expect(
         find.descendant(of: find.byType(Motion), matching: find.byKey(const ValueKey('motion_render_surface'))),
@@ -320,7 +320,7 @@ void main() {
 
   testWidgets('when replaying deterministically, it should produce identical particles', (tester) async {
     final harness = DisintegrateTestHarness(tester);
-    await harness.mount(effect: const ComposedDisintegrateEffect());
+    await harness.mount(effect: const .custom(ComposedDisintegrateEffect()));
     await harness.start();
     await tester.pump(const Duration(milliseconds: 700));
     final first = await harness.pixels();
@@ -333,7 +333,7 @@ void main() {
     final harness = DisintegrateTestHarness(tester, native: true)..firstFrame = Completer<Object?>();
     var starts = 0;
     await harness.mount(
-      effect: DisintegrateMotionEffect(direction: Offset.zero, onStart: () => starts++),
+      effect: .disintegrate(direction: Offset.zero, onStart: () => starts++),
     );
     await harness.start();
     await tester.pumpWidget(const SizedBox.shrink());
@@ -355,7 +355,7 @@ void main() {
           child: Motion(
             controller: harness.motionController,
             startup: .hold,
-            effect: const DisintegrateMotionEffect(direction: Offset.zero),
+            effect: const .disintegrate(direction: Offset.zero),
             child: const SizedBox(width: 120, height: 80),
           ),
         ),
@@ -370,7 +370,7 @@ void main() {
   testWidgets('when looping, it should retain one capture across cycle boundaries', (tester) async {
     final harness = DisintegrateTestHarness(tester, native: true);
     await harness.mount(
-      effect: const DisintegrateMotionEffect(direction: Offset.zero, playback: .loop),
+      effect: const .disintegrate(direction: Offset.zero, playback: .loop),
     );
     await harness.start();
     await tester.pump(const Duration(milliseconds: 350));
@@ -380,23 +380,23 @@ void main() {
 
   testWidgets('when ordinary transforms play, it should allocate no particle resources', (tester) async {
     final harness = DisintegrateTestHarness(tester, native: true);
-    await harness.mount(effect: const ScaleOutMotionEffect());
+    await harness.mount(effect: const .scaleOut());
     await harness.start();
     expect(harness.calls, isEmpty);
   });
 
   testWidgets('when effects use Motion.list, it should preserve the same operation order as apply', (tester) async {
     final harness = DisintegrateTestHarness(tester);
-    await harness.mount(effect: const ComposedDisintegrateEffect());
+    await harness.mount(effect: const .custom(ComposedDisintegrateEffect()));
     await harness.start();
     await tester.pump(const Duration(milliseconds: 700));
     final combined = await harness.pixels();
     await tester.pumpWidget(const SizedBox.shrink());
     await harness.mount(
-      effect: const ComposedDisintegrateEffect(),
+      effect: const .custom(ComposedDisintegrateEffect()),
       effects: const [
-        ConfiguredDisintegrateEffect(direction: Offset(0, -1), duration: Duration(seconds: 2)),
-        ScaleOutMotionEffect(scale: 0.5, duration: Duration(seconds: 2)),
+        MotionEffect.custom(ConfiguredDisintegrateEffect(direction: Offset(0, -1), duration: Duration(seconds: 2))),
+        MotionEffect.scaleOut(scale: 0.5, duration: Duration(seconds: 2)),
       ],
     );
     await harness.start();
@@ -407,12 +407,12 @@ void main() {
   for (final direction in [const Offset(0, -1), const Offset(1, 0), const Offset(0, 1), const Offset(-1, 0)]) {
     testWidgets('when direction $direction is scaled, it should preserve its path', (tester) async {
       final harness = DisintegrateTestHarness(tester);
-      await harness.mount(effect: ComposedDisintegrateEffect(direction: direction));
+      await harness.mount(effect: .custom(ComposedDisintegrateEffect(direction: direction)));
       await harness.start();
       await tester.pump(const Duration(milliseconds: 700));
       final normalized = await harness.pixels();
       await tester.pumpWidget(const SizedBox.shrink());
-      await harness.mount(effect: ComposedDisintegrateEffect(direction: direction * 29));
+      await harness.mount(effect: .custom(ComposedDisintegrateEffect(direction: direction * 29)));
       await harness.start();
       await tester.pump(const Duration(milliseconds: 700));
       expect(await harness.pixels(), normalized);
@@ -423,7 +423,7 @@ void main() {
     tester,
   ) async {
     final harness = DisintegrateTestHarness(tester);
-    await harness.mount(effect: const ConfiguredDisintegrateEffect(progress: 0.6));
+    await harness.mount(effect: const .custom(ConfiguredDisintegrateEffect(progress: 0.6)));
     final original = await harness.pixels();
     await harness.start();
     final particles = await harness.pixels();
@@ -442,14 +442,14 @@ void main() {
 
   testWidgets('when render stages change during playback, it should diagnose the contract violation', (tester) async {
     final harness = DisintegrateTestHarness(tester);
-    await harness.mount(effect: const ConfiguredDisintegrateEffect(changeTopology: true));
+    await harness.mount(effect: const .custom(ConfiguredDisintegrateEffect(changeTopology: true)));
     expect(tester.takeException(), isAssertionError);
   });
 
   testWidgets('when an effect declares bounds, it should reserve those bounds for captured output', (tester) async {
     final harness = DisintegrateTestHarness(tester);
     await harness.mount(
-      effect: const ConfiguredDisintegrateEffect(declaredBounds: EffectBounds(maximumScale: 3)),
+      effect: const .custom(ConfiguredDisintegrateEffect(declaredBounds: EffectBounds(maximumScale: 3))),
     );
     await harness.start();
     expect(tester.getSize(find.byKey(const ValueKey('motion_render_surface'))), const Size(360, 240));
@@ -467,7 +467,7 @@ void main() {
               controller: harness.motionController,
               startup: .hold,
               stagger: const Duration(milliseconds: 20),
-              effect: const DisintegrateMotionEffect(direction: Offset.zero),
+              effect: const .disintegrate(direction: Offset.zero),
               child: const Text('A B👩‍💻'),
             ),
           ),
@@ -490,7 +490,7 @@ void main() {
     final harness = DisintegrateTestHarness(tester);
     final callbacks = <String>[];
     await harness.mount(
-      effect: DisintegrateMotionEffect(
+      effect: .disintegrate(
         direction: Offset.zero,
         onStart: () => callbacks.add('start'),
         onEnd: () => callbacks.add('end'),
@@ -504,7 +504,7 @@ void main() {
   });
 }
 
-class _HeldNativeBlur extends MotionEffect {
+class _HeldNativeBlur extends MotionEffectDelegate {
   const new({this.initialProgress = 0, this.translate = false}) : super(duration: const Duration(milliseconds: 400));
 
   final double initialProgress;

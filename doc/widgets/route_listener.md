@@ -49,7 +49,7 @@ RouteListener(
   child: Motion(
     controller: motionController,
     startup: MotionStartup.skip,
-    effect: RotateMotionEffect(degrees: 360),
+    effect: .rotate(degrees: 360),
     child: const Icon(Icons.refresh),
   ),
 )

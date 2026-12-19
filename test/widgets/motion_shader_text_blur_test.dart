@@ -23,7 +23,7 @@ void main() {
             startup: MotionStartup.hold,
             controller: controller,
             stagger: const Duration(milliseconds: 4),
-            effect: _Reveal(onEnd: () => completions++),
+            effect: .custom(_Reveal(onEnd: () => completions++)),
             child: const Text('Sphinx of black quartz, judge my vow. 0123456789'),
           ),
         ),
@@ -40,7 +40,7 @@ void main() {
   );
 }
 
-class _Reveal extends MotionEffect {
+class _Reveal extends MotionEffectDelegate {
   const new({super.onEnd});
 
   @override

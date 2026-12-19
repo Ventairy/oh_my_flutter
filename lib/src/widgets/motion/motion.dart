@@ -27,16 +27,29 @@ part '../effects/effect_renderer.dart';
 part '../effects/effect_transform.dart';
 part '../effects/motion_transition.dart';
 part '../effects/render_motion_transition.dart';
+part 'continuous/continuous_motion_activation.dart';
+part 'continuous/continuous_motion_controller.dart';
+part 'continuous/continuous_motion_effect.dart';
+part 'continuous/continuous_motion_effect_delegate.dart';
+part 'continuous/continuous_motion_progress.dart';
+part 'continuous/effects/custom_continuous_effect.dart';
+part 'continuous/effects/floating.dart';
+part 'continuous/effects/periodic_effect.dart';
+part 'continuous/effects/pulse_fade.dart';
+part 'continuous/effects/rotate.dart';
+part 'continuous/effects/shake.dart';
+part 'effects/custom_timed_effect.dart';
 part 'effects/disintegrate_motion_effect.dart';
 part 'effects/fade_in_motion_effect.dart';
-part 'effects/floating_motion_effect.dart';
 part 'effects/move_motion_effect.dart';
 part 'effects/pop_motion_effect.dart';
-part 'effects/pulse_fade_motion_effect.dart';
 part 'effects/rotate_motion_effect.dart';
 part 'effects/scale_in_motion_effect.dart';
 part 'effects/scale_out_motion_effect.dart';
 part 'effects/shake_motion_effect.dart';
+part 'internals/continuous/continuous_motion_command.dart';
+part 'internals/continuous/continuous_motion_host.dart';
+part 'internals/continuous/continuous_motion_timeline.dart';
 part 'internals/disintegration/motion_disintegration_bounds.dart';
 part 'internals/disintegration/motion_disintegration_frame.dart';
 part 'internals/disintegration/motion_disintegration_host.dart';
@@ -61,6 +74,7 @@ part 'internals/motion_types.dart';
 part 'internals/playback/motion_animation.dart';
 part 'internals/playback/motion_animation_group.dart';
 part 'internals/playback/motion_animation_host.dart';
+part 'internals/playback/motion_schedule_entry.dart';
 part 'internals/playback/motion_scheduler.dart';
 part 'internals/playback/motion_track.dart';
 part 'internals/playback/motion_track_status.dart';
@@ -79,21 +93,21 @@ part 'internals/text/text_motion_effect.dart';
 part 'internals/text/text_motion_transition.dart';
 part 'motion_controller.dart';
 part 'motion_effect.dart';
+part 'motion_effect_delegate.dart';
 part 'motion_playback.dart';
 part 'motion_render_presentation.dart';
 part 'motion_startup.dart';
 part 'text_motion.dart';
 
-/// Applies one or more reusable [MotionEffect]s to [child].
+/// Adds movement to a widget while preserving its layout.
 ///
-/// [Motion] owns the animation lifecycle and applies each effect's shared
-/// visual operations to the supplied child. Use [Motion.list] to run multiple
-/// effects together, and use a [MotionController] to replay them. Motion also
-/// respects reduced-motion preferences and [TickerMode].
+/// Choose a [MotionEffect] for a timed animation, or [Motion.continuous]
+/// for movement that lasts while a condition holds. Use [Motion.list] to
+/// combine timed effects. Both modes respect reduced motion and [TickerMode].
 ///
 /// ```dart
-/// Motion(
-///   effect: const FloatingMotionEffect(
+/// Motion.continuous(
+///   effect: const .floating(
 ///     delay: Duration(milliseconds: 300),
 ///   ),
 ///   child: const Icon(Icons.cloud),
@@ -105,14 +119,16 @@ part 'text_motion.dart';
 class Motion extends StatelessWidget {
   /// Creates a widget that applies one [effect] to [child].
   const new({
-    required this.effect,
+    required MotionEffect this.effect,
     required this.child,
     this.controller,
     this.startup = MotionStartup.play,
     this.interactive = false,
     this.renderPresentation = MotionRenderPresentation.replace,
     super.key,
-  }) : effects = null,
+  }) : continuousEffect = null,
+       _activation = null,
+       effects = null,
        progress = null;
 
   /// Creates a widget that applies [effects] concurrently to [child].
@@ -122,14 +138,16 @@ class Motion extends StatelessWidget {
   /// around the result. The list must contain at least one effect and must not
   /// be mutated after being passed to this constructor.
   const new list({
-    required this.effects,
+    required List<MotionEffect> this.effects,
     required this.child,
     this.controller,
     this.startup = MotionStartup.play,
     this.interactive = false,
     this.renderPresentation = MotionRenderPresentation.replace,
     super.key,
-  }) : effect = null,
+  }) : continuousEffect = null,
+       _activation = null,
+       effect = null,
        progress = null;
 
   /// Renders [effect] at the progress supplied by a gesture or transition.
@@ -141,23 +159,44 @@ class Motion extends StatelessWidget {
     required Animation<double> this.progress,
     required this.child,
     super.key,
-  }) : effects = null,
+  }) : continuousEffect = null,
+       _activation = null,
+       effects = null,
        controller = null,
        startup = MotionStartup.hold,
        interactive = true,
        renderPresentation = MotionRenderPresentation.replace;
 
+  /// Keeps [child] moving automatically, while a condition holds, or on command.
+  ///
+  /// Use `activation` to follow a boolean or a [ContinuousMotionController].
+  /// The child remains interactive. Nest inside or around a timed [Motion]
+  /// to combine movement with a timed transition.
+  const new continuous({
+    required ContinuousMotionEffect effect,
+    required this.child,
+    ContinuousMotionActivation this._activation = const ContinuousMotionActivation.when(true),
+    super.key,
+  }) : continuousEffect = effect,
+       effect = null,
+       effects = null,
+       progress = null,
+       controller = null,
+       startup = MotionStartup.play,
+       interactive = true,
+       renderPresentation = MotionRenderPresentation.replace;
+
+  /// Movement supplied to [Motion.continuous], or null for timed effects.
+  final ContinuousMotionEffect? continuousEffect;
+  final ContinuousMotionActivation? _activation;
+
   /// External effect progress, or null for automatic playback.
   final Animation<double>? progress;
 
-  /// Single effect supplied to the default constructor.
-  ///
-  /// This is null when the widget was created with [Motion.list].
+  /// Timed effect from [Motion] or [Motion.driven], otherwise null.
   final MotionEffect? effect;
 
-  /// Effects supplied to the multi-effect constructor.
-  ///
-  /// This is null when the widget was created with the default constructor.
+  /// Timed effects from [Motion.list], otherwise null.
   final List<MotionEffect>? effects;
 
   /// Controller used to replay this motion.
@@ -179,7 +218,8 @@ class Motion extends StatelessWidget {
 
   /// Whether [child] accepts pointer interaction during the effect lifecycle.
   ///
-  /// This defaults to false, so all pointer interaction is ignored while at
+  /// [Motion.continuous] and [Motion.driven] always accept interaction.
+  /// For timed playback this defaults to false, so input is ignored while at
   /// least one effect is waiting or playing. Set this to true to keep the child
   /// interactive throughout the motion lifecycle. Interaction becomes enabled
   /// after every one-shot effect completes. Looping effects keep interaction
@@ -195,6 +235,14 @@ class Motion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (continuousEffect case final movement?) {
+      assert(_MotionDebugValidator.validateContinuous(movement), 'Invalid continuous effect.');
+      return _ContinuousMotionHost(
+        effect: movement,
+        activation: _activation!,
+        child: child,
+      );
+    }
     if (progress case final animation?) {
       return EffectRenderer.build(
         effect: effect!,

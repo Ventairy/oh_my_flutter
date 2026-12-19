@@ -40,7 +40,7 @@ void main() {
                 child: Motion(
                   controller: motionController,
                   startup: .hold,
-                  effect: _FixedDisintegration(progress: progress, translation: translation),
+                  effect: .custom(_FixedDisintegration(progress: progress, translation: translation)),
                   child: ColoredBox(color: color, child: const SizedBox(width: 255, height: 48)),
                 ),
               ),
@@ -77,7 +77,7 @@ void main() {
   }
 }
 
-class _FixedDisintegration extends MotionEffect {
+class _FixedDisintegration extends MotionEffectDelegate {
   const new({required this.progress, required this.translation}) : super(duration: const Duration(seconds: 3));
 
   final double progress;

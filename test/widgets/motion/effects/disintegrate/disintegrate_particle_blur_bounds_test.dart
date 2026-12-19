@@ -5,12 +5,15 @@ import 'package:oh_my_flutter/oh_my_flutter.dart';
 import 'disintegrate_test_harness.dart';
 import 'two_blurred_breakups_effect.dart';
 
+part 'blur_before_breakup.dart';
+part 'particle_blur.dart';
+
 void main() {
   testWidgets('when blur follows breakup, it should keep transparent halo out of the native texture', (tester) async {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetDevicePixelRatio);
     final harness = DisintegrateTestHarness(tester, native: true);
-    await harness.mount(effect: const _ParticleBlur(), child: const SizedBox(width: 120, height: 80));
+    await harness.mount(effect: const .custom(_ParticleBlur()), child: const SizedBox(width: 120, height: 80));
     await harness.start();
 
     final arguments = harness.calls.singleWhere((call) => call.method == 'prepare').arguments! as Map<Object?, Object?>;
@@ -20,7 +23,7 @@ void main() {
   testWidgets('when particles are blurred past their texture, it should paint the halo', (tester) async {
     final harness = DisintegrateTestHarness(tester);
     await harness.mount(
-      effect: const _ParticleBlur(),
+      effect: const .custom(_ParticleBlur()),
       child: const ColoredBox(color: Color(0xFFFFFFFF), child: SizedBox(width: 120, height: 80)),
     );
     await harness.start();
@@ -32,7 +35,7 @@ void main() {
   testWidgets('when a blurred source is still intact, it should paint without tile seams', (tester) async {
     final harness = DisintegrateTestHarness(tester);
     await harness.mount(
-      effect: const _BlurBeforeBreakup(),
+      effect: const .custom(_BlurBeforeBreakup()),
       canvasSize: const Size(660, 500),
       child: const SizedBox(
         width: 540,
@@ -57,7 +60,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final harness = DisintegrateTestHarness(tester);
     await harness.mount(
-      effect: const _BlurBeforeBreakup(),
+      effect: const .custom(_BlurBeforeBreakup()),
       child: const ColoredBox(color: Color(0xFFFFFFFF), child: SizedBox(width: 120, height: 80)),
     );
     await harness.start();
@@ -69,7 +72,7 @@ void main() {
 
   testWidgets('when two blurred breakups use different particle sizes, it should paint both stages', (tester) async {
     final harness = DisintegrateTestHarness(tester);
-    await harness.mount(effect: const TwoBlurredBreakupsEffect());
+    await harness.mount(effect: const .custom(TwoBlurredBreakupsEffect()));
     await harness.start();
     await tester.pump(const Duration(milliseconds: 100));
 
@@ -81,7 +84,7 @@ void main() {
     final color = ValueNotifier(const Color(0xFFFF0000));
     addTearDown(color.dispose);
     await harness.mount(
-      effect: const _BlurBeforeBreakup(),
+      effect: const .custom(_BlurBeforeBreakup()),
       child: ValueListenableBuilder<Color>(
         valueListenable: color,
         builder: (context, value, child) => ColoredBox(color: value, child: child),
@@ -104,26 +107,4 @@ void main() {
     }
     expect(blue, greaterThan(red));
   });
-}
-
-class _ParticleBlur extends MotionEffect {
-  const new();
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform
-      ..disintegrate(progress: 0, direction: Offset.zero)
-      ..blur(12);
-  }
-}
-
-class _BlurBeforeBreakup extends MotionEffect {
-  const new();
-
-  @override
-  void apply(double progress, EffectTransform transform) {
-    transform
-      ..blur(4 + 0.5 * progress)
-      ..disintegrate(progress: (progress - 0.12) / 0.88, direction: const Offset(1, -0.6));
-  }
 }

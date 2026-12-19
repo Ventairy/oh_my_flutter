@@ -27,7 +27,7 @@ void main() {
               children: [
                 Motion(
                   controller: controller,
-                  effect: FadeInMotionEffect(
+                  effect: .fadeIn(
                     duration: const Duration(milliseconds: 100),
                     onStart: () => events.add('first'),
                   ),
@@ -35,7 +35,7 @@ void main() {
                 ),
                 Motion(
                   controller: controller,
-                  effect: FadeInMotionEffect(
+                  effect: .fadeIn(
                     duration: const Duration(milliseconds: 100),
                     onStart: () => events.add('second'),
                   ),
@@ -70,7 +70,7 @@ void main() {
                 rebuild = setState;
                 return Motion(
                   controller: controller,
-                  effect: FadeInMotionEffect(
+                  effect: .fadeIn(
                     duration: const Duration(milliseconds: 100),
                     onStart: () => starts += 1,
                   ),
@@ -102,7 +102,7 @@ void main() {
           _testApp(
             child: Motion(
               controller: controller,
-              effect: const FadeInMotionEffect(),
+              effect: const .fadeIn(),
               child: const SizedBox(width: 40, height: 20),
             ),
           ),

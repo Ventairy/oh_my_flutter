@@ -1,13 +1,13 @@
 # TextMotion
 
-Use `TextMotion` to apply `MotionEffect`s to every visible Unicode grapheme in
+Use `TextMotion` to apply timed effects to every visible Unicode grapheme in
 a plain Flutter `Text`.
 
 ## Basic usage
 
 ```dart
 const TextMotion(
-  effect: MoveMotionEffect(
+  effect: .move(
     begin: Offset(0, 8),
     end: Offset.zero,
   ),
@@ -26,16 +26,16 @@ reduced motion, and `TickerMode` follow [Motion](motion.md).
 ```dart
 const TextMotion.list(
   effects: [
-    FadeInMotionEffect(),
-    ScaleInMotionEffect(scale: 0.8),
+    .fadeIn(),
+    .scaleIn(scale: 0.8),
   ],
   stagger: Duration(milliseconds: 30),
   child: Text('Ready'),
 )
 ```
 
-`RotateMotionEffect` turns each visible grapheme around its own center. For
-example, `RotateMotionEffect(degrees: -45)` turns each character
+`MotionEffect.rotate` turns each visible grapheme around its own center. For
+example, `MotionEffect.rotate(degrees: -45)` turns each character
 counterclockwise by 45 degrees, with neighboring characters starting according
 to `stagger`.
 
@@ -55,7 +55,7 @@ grapheme to its ending state:
 TextMotion(
   startup: MotionStartup.skip,
   controller: motionController,
-  effect: const FadeInMotionEffect(),
+  effect: const .fadeIn(),
   child: const Text('Welcome'),
 )
 ```
@@ -80,7 +80,7 @@ final motionController = MotionController();
 TextMotion(
   controller: motionController,
   startup: MotionStartup.skip,
-  effect: const FadeInMotionEffect(),
+  effect: const .fadeIn(),
   stagger: const Duration(milliseconds: 30),
   child: const Text('Welcome'),
 )
@@ -113,14 +113,14 @@ selection, or editing behavior matters more than per-grapheme motion.
 
 ## Disintegrate letters
 
-Use `DisintegrateMotionEffect` or `transform.disintegrate` in a custom effect to
+Use `MotionEffect.disintegrate` or `transform.disintegrate` in a custom effect to
 break each visible grapheme into pieces. Normal staggering, direction, replay,
 callbacks and composition rules apply:
 
 ```dart
 TextMotion(
   stagger: const Duration(milliseconds: 40),
-  effect: const DisintegrateMotionEffect(
+  effect: const .disintegrate(
     direction: Offset(1, -1),
     duration: Duration(milliseconds: 800),
   ),

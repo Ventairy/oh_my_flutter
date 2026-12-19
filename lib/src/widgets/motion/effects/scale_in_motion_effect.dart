@@ -1,10 +1,6 @@
 part of '../motion.dart';
 
-/// Scales a child from [scale] to its normal size.
-///
-/// Scaling does not affect surrounding layout.
-class ScaleInMotionEffect extends MotionEffect {
-  /// Creates an effect that scales from [scale] to `1.0`.
+final class _ScaleInMotionEffect extends MotionEffectDelegate implements MotionEffect {
   const new({
     this.scale = 0,
     super.delay,
@@ -18,9 +14,6 @@ class ScaleInMotionEffect extends MotionEffect {
          'scale must be finite.',
        );
 
-  /// Scale applied at animation progress `0`.
-  ///
-  /// The effect always finishes at the child's normal `1.0` scale.
   final double scale;
 
   @override

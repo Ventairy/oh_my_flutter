@@ -110,7 +110,7 @@ void main() {
         Motion(
           controller: motion,
           startup: MotionStartup.hold,
-          effect: const FadeInMotionEffect(duration: Duration(milliseconds: 100)),
+          effect: const .fadeIn(duration: Duration(milliseconds: 100)),
           child: contour(controller: controller, child: artwork(changed)),
         ),
       ),

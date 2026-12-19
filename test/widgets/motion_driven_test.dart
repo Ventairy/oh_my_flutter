@@ -11,7 +11,7 @@ void main() {
       Center(
         child: Motion.driven(
           progress: progress,
-          effect: const ScaleInMotionEffect(),
+          effect: const .scaleIn(),
           child: const SizedBox(key: key, width: 100, height: 100),
         ),
       ),

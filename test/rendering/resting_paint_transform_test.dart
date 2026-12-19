@@ -8,14 +8,14 @@ void main() {
   for (final fixture in [
     (
       name: 'scale entrance',
-      effect: const ScaleInMotionEffect(
+      effect: const MotionEffect.scaleIn(
         scale: .65,
         duration: Duration(milliseconds: 100),
       ),
     ),
     (
       name: 'invisible pop',
-      effect: const PopMotionEffect(
+      effect: const MotionEffect.pop(
         scale: .65,
         duration: Duration(milliseconds: 100),
       ),

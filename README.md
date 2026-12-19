@@ -158,8 +158,9 @@ stay hidden while the transition runs.
 
 `Motion` applies reusable visual treatments to widgets without changing their
 layout. It can do things such as make a card break into drifting pieces while
-shrinking, or gently shake an icon. Effects can run once, repeat, start
-automatically, or be controlled by the application.
+shrinking, or gently shake an icon. Use a timed effect for a single animation
+or repeating cycle. Use `Motion.continuous` to keep moving while a condition
+holds, such as spinning a refresh icon while data loads.
 
 ### Swap
 
@@ -170,7 +171,7 @@ You can also define how each widget enters and leaves.
 ### TextMotion
 
 `TextMotion` animates each visible character in a short piece of text. It uses
-the same effects as `Motion` and can stagger them so neighboring characters
+the timed effects from `Motion` and can stagger them so neighboring characters
 start at different times.
 
 ### Marquee

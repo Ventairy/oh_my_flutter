@@ -6,15 +6,24 @@ class _MotionScheduler {
 
   static final _MotionScheduler instance = _MotionScheduler._();
 
+  static int? get currentFrameMicroseconds {
+    final binding = SchedulerBinding.instance;
+    final phase = binding.schedulerPhase;
+    if (phase.index <= SchedulerPhase.idle.index || phase.index >= SchedulerPhase.postFrameCallbacks.index) {
+      return null;
+    }
+    return binding.currentFrameTimeStamp.inMicroseconds;
+  }
+
   final FrameCallback _frameCallback = _handleFrame;
   // Each active group owns its links. The cursor advances before ticking so
   // callbacks can detach a group without allocating a snapshot each frame.
-  _MotionAnimationGroup? _head;
-  _MotionAnimationGroup? _cursor;
+  _MotionScheduleEntry? _head;
+  _MotionScheduleEntry? _cursor;
   int? _callbackId;
   int _forcedFrameCount = 0;
 
-  void add(_MotionAnimationGroup group) {
+  void add(_MotionScheduleEntry group) {
     if (group._schedulerLinked) {
       return;
     }
@@ -31,7 +40,7 @@ class _MotionScheduler {
     _scheduleFrame();
   }
 
-  void remove(_MotionAnimationGroup group) {
+  void remove(_MotionScheduleEntry group) {
     if (!group._schedulerLinked) {
       return;
     }

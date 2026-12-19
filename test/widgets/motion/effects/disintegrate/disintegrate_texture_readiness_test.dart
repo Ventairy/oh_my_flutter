@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:oh_my_flutter/oh_my_flutter.dart';
 
 import 'disintegrate_test_harness.dart';
 
@@ -9,7 +8,7 @@ void main() {
     final harness = DisintegrateTestHarness(tester, native: true, readinessProbe: true);
     var starts = 0;
     await harness.mount(
-      effect: DisintegrateMotionEffect(direction: Offset.zero, onStart: () => starts++),
+      effect: .disintegrate(direction: Offset.zero, onStart: () => starts++),
     );
     await harness.start();
     final beforeDisposal = starts;
@@ -31,7 +30,7 @@ void main() {
     final harness = DisintegrateTestHarness(tester, native: true, readinessProbe: true);
     var starts = 0;
     await harness.mount(
-      effect: DisintegrateMotionEffect(direction: Offset.zero, onStart: () => starts++),
+      effect: .disintegrate(direction: Offset.zero, onStart: () => starts++),
     );
     await harness.start();
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1100)));

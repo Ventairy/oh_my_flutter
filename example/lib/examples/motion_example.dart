@@ -33,8 +33,8 @@ class _MotionExampleState extends State<MotionExample> {
               duration: Duration(milliseconds: 300),
               child: Motion.list(
                 effects: [
-                  FadeInMotionEffect(),
-                  ScaleInMotionEffect(scale: 0.7, delay: Duration(milliseconds: 80)),
+                  .fadeIn(),
+                  .scaleIn(scale: 0.7, delay: Duration(milliseconds: 80)),
                 ],
                 child: Icon(Icons.visibility_outlined, size: 32),
               ),
@@ -42,17 +42,13 @@ class _MotionExampleState extends State<MotionExample> {
             const SizedBox(width: 24),
             Motion(
               controller: _controller,
-              effect: PopMotionEffect(
-                delay: const Duration(milliseconds: 100),
-                onStart: _handleStarted,
-                onEnd: _handleCompleted,
-              ),
+              effect: .pop(delay: const Duration(milliseconds: 100), onStart: _handleStarted, onEnd: _handleCompleted),
               child: const Icon(Icons.check_circle_outline, size: 32),
             ),
             const SizedBox(width: 24),
             Motion(
               controller: _controller,
-              effect: ScaleOutMotionEffect(
+              effect: .scaleOut(
                 scale: 0.4,
                 delay: const Duration(milliseconds: 100),
                 onStart: _handleStarted,
@@ -63,7 +59,7 @@ class _MotionExampleState extends State<MotionExample> {
             const SizedBox(width: 24),
             const Motion(
               startup: MotionStartup.skip,
-              effect: MoveMotionEffect(
+              effect: .move(
                 begin: Offset(-24, 0),
                 end: Offset.zero,
                 duration: Duration(milliseconds: 500),
@@ -74,7 +70,7 @@ class _MotionExampleState extends State<MotionExample> {
             const SizedBox(width: 24),
             Motion(
               controller: _controller,
-              effect: const ShakeMotionEffect(
+              effect: const .shake(
                 offset: Offset(6, 0),
                 duration: Duration(milliseconds: 1300),
                 curve: Curves.easeOutBack,
@@ -82,8 +78,8 @@ class _MotionExampleState extends State<MotionExample> {
               child: const Icon(Icons.notifications_outlined, size: 32),
             ),
             const SizedBox(width: 24),
-            const Motion(
-              effect: FloatingMotionEffect(delay: Duration(milliseconds: 300)),
+            const Motion.continuous(
+              effect: .floating(delay: Duration(milliseconds: 300)),
               child: Icon(Icons.cloud_outlined, size: 40),
             ),
           ],
@@ -94,7 +90,7 @@ class _MotionExampleState extends State<MotionExample> {
         Motion(
           controller: _controller,
           startup: .hold,
-          effect: const DisintegrateMotionEffect(direction: Offset(1, -1), duration: Duration(seconds: 2)),
+          effect: const .disintegrate(direction: Offset(1, -1), duration: Duration(seconds: 2)),
           child: const Icon(Icons.auto_awesome, size: 48),
         ),
         const SizedBox(height: 12),
