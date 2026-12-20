@@ -68,7 +68,7 @@ class _GroupFlightHarnessState extends State<_GroupFlightHarness> {
           Positioned.fill(
             child: Morph(
               targets: [_source],
-              flightConfig: MorphFlightConfig.custom(_GroupFlightDelegate(link)),
+              flight: MorphFlightConfig.custom(_GroupFlightDelegate(link)),
               child: widget.emptyDestination && destination
                   ? const SizedBox.expand()
                   : Group(

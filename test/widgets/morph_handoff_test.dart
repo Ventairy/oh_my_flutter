@@ -708,7 +708,7 @@ class _HandoffTestAppState extends State<_HandoffTestApp> {
                     child: Morph(
                       key: const ValueKey('handoff-source'),
                       targets: [_morphTarget1],
-                      flightConfig: widget.sourceFlightDelegate == null
+                      flight: widget.sourceFlightDelegate == null
                           ? const .auto()
                           : .custom(widget.sourceFlightDelegate!),
 
@@ -744,7 +744,7 @@ class _HandoffTestAppState extends State<_HandoffTestApp> {
                                     'handoff-destination',
                                   ),
                                   targets: [_morphTarget1],
-                                  flightConfig: widget.destinationFlightDelegate == null
+                                  flight: widget.destinationFlightDelegate == null
                                       ? const .auto()
                                       : .custom(widget.destinationFlightDelegate!),
 
@@ -861,7 +861,7 @@ class _WatchedGroupPopHandoffAppState extends State<_WatchedGroupPopHandoffApp> 
       dimension: destination ? 300 : 240,
       child: Morph(
         targets: [_surfaceTarget],
-        flightConfig: .custom(_WatchedGroupPopDelegate(group)),
+        flight: .custom(_WatchedGroupPopDelegate(group)),
         child: ColoredBox(
           color: Colors.white,
           child: Group(

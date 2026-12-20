@@ -33,7 +33,7 @@ void main() {
 
               targets: [morphTarget1],
 
-              flightConfig: .custom(
+              flight: .custom(
                 _RegistrationDelegate(
                   onRegister: (endpoint, registered) => captures.add((endpoint: endpoint, registered: registered)),
                 ),

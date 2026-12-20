@@ -29,7 +29,7 @@ void main() {
               for (final target in targets)
                 Morph(
                   targets: [target],
-                  flightConfig: .custom(delegate),
+                  flight: .custom(delegate),
                   child: SizedBox(width: size, height: 40),
                 ),
             ],
@@ -352,7 +352,7 @@ void main() {
           builder: (_) => Center(
             child: Morph(
               targets: [scenario.target],
-              flightConfig: MorphFlightConfig.custom(scenario.delegate),
+              flight: MorphFlightConfig.custom(scenario.delegate),
               child: const SizedBox.shrink(),
             ),
           ),

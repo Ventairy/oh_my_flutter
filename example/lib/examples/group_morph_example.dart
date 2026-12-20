@@ -39,9 +39,7 @@ class _GroupMorphExampleState extends State<GroupMorphExample> {
             child: Morph(
               targets: [_source],
 
-              flightConfig: MorphFlightConfig.custom(
-                _GroupMorphDelegate(group),
-              ),
+              flight: MorphFlightConfig.custom(_GroupMorphDelegate(group)),
               child: Group(
                 link: group,
                 child: ColoredBox(

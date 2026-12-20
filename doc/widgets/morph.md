@@ -221,7 +221,7 @@ mounted appearance.
 
 ## Choose the automatic behavior
 
-The default `flightConfig` is `const MorphFlightConfig.auto()`. It chooses
+The default `flight` is `const MorphFlightConfig.auto()`. It chooses
 the transition from the two children:
 
 - Eligible `Text`, `Container`, `DecoratedBox`, and vertical `Column` pairs
@@ -245,7 +245,7 @@ Configure automatic child replacement on `.auto()`:
 ```dart
 Morph(
   targets: [itemTarget],
-  flightConfig: .auto(childSwitchAt: 0.4),
+  flight: .auto(childSwitchAt: 0.4),
   child: content,
 )
 ```
@@ -257,6 +257,29 @@ that point and afterward. The value follows the flight's curved progress, so
 
 The departing endpoint supplies the automatic configuration. A custom flight
 delegate defines its own interpolation and child transitions instead.
+
+## Blend two complete widgets
+
+Use `.swap` on both ends to exchange the entire visual, including decorations,
+as the shared rectangle moves. For example, a thumbnail can blur into a
+larger illustration. Each widget keeps its own layout and scales to fill the
+moving rectangle.
+
+```dart
+Morph(
+  targets: [target],
+  flight: const .swap(effect: BlurSwapEffect(blur: 14)),
+  child: illustration,
+)
+```
+
+The departing widget chooses the [Swap effect](swap.md) for each new flight.
+The blend follows Morph's curved progress, so pausing or reversing a gesture
+also pauses or reverses the blend. The effect's duration and curve do not apply.
+
+Both widgets are mounted together. Use distinct global keys. The incoming
+widget receives input during the swap. To animate just the changing content
+inside an automatically interpolated surface, use `.auto(childTransition: …)`.
 
 ## Tap controls while they move
 
@@ -282,7 +305,7 @@ transitions keep their children hit-testable at zero opacity.
 | `MorphTarget.curve`            | Omitted values inherit from the departing Morph's nearest configured ancestor target, falling back to `Curves.linear`.                                                                        |
 | `MorphTarget.reverseCurve`     | Defaults to `curve`. When both are omitted, the departing Morph supplies inherited reverse easing, falling back to `Curves.linear`.                                                           |
 | `MorphTarget.watchDestination` | `false`. Enable it when either endpoint in this connection can move, resize, or change captured visuals while it is a destination.                                                            |
-| `flightConfig`                 | `const MorphFlightConfig.auto()`. Both endpoints must use automatic configuration or compatible custom delegates; the departing endpoint controls the flight.                                 |
+| `flight`                 | `const MorphFlightConfig.auto()`. Pair two automatic flights, two swaps or compatible custom delegates. The departing endpoint selects the effect.                                 |
 
 Use `duration` and `curve` for a newly mounted appearance or route push. Use
 `reverseDuration` and `reverseCurve` when removing that appearance or popping
@@ -412,7 +435,7 @@ Nested `Morph` widgets continue their independent flights.
 ```dart
 Morph(
   targets: [statusTarget],
-  flightConfig: .auto(
+  flight: .auto(
     childSwitchAt: 0.4,
     childTransition: (child, animation) {
       return FadeTransition(opacity: animation, child: child);
@@ -675,7 +698,7 @@ endpoints:
 ```dart
 Morph(
   targets: [statusTarget],
-  flightConfig: const .custom(StatusFlightDelegate()),
+  flight: const .custom(StatusFlightDelegate()),
   child: const ColoredBox(color: Colors.green),
 )
 ```

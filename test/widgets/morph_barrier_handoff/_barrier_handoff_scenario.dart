@@ -31,7 +31,7 @@ final class _BarrierHandoffScenario {
 
       targets: [source],
 
-      flightConfig: captureContent ? const .custom(_BarrierSnapshotFlightDelegate()) : .custom(delegate),
+      flight: captureContent ? const .custom(_BarrierSnapshotFlightDelegate()) : .custom(delegate),
       onEnd: () => ended++,
       child: SizedBox.square(
         dimension: destination ? 200 : 100,

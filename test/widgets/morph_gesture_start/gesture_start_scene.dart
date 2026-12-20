@@ -10,6 +10,7 @@ part '_painted_elements.dart';
 
 class GestureStartScene {
   new({
+    this.flight = const .auto(),
     this.material = false,
     this.matched = true,
     this.withHero = false,
@@ -22,6 +23,7 @@ class GestureStartScene {
     this.reducedMotion = false,
   });
 
+  final MorphFlightConfig flight;
   final bool material;
   final bool matched;
   final bool withHero;
@@ -76,6 +78,7 @@ class GestureStartScene {
 
   Widget page({required bool incoming}) {
     final button = Morph(
+      flight: flight,
       targets: [
         if (alternatives && incoming) destinationAlternative,
         if (alternatives && !incoming) sourceAlternative,

@@ -30,7 +30,7 @@ void main() {
           child: Morph(
             targets: [target],
 
-            flightConfig: .custom(delegate),
+            flight: .custom(delegate),
             child: SizedBox(width: width, height: 80),
           ),
         );
@@ -117,7 +117,7 @@ void main() {
                 key: ValueKey(destination),
                 targets: [first],
 
-                flightConfig: .custom(delegate),
+                flight: .custom(delegate),
                 child: SizedBox(key: ValueKey(destination), width: destination ? 160 : 80, height: 80),
               ),
             );
@@ -159,7 +159,7 @@ void main() {
                 key: ValueKey(width),
                 targets: [target],
 
-                flightConfig: .custom(delegate),
+                flight: .custom(delegate),
                 child: SizedBox(width: width, height: 80),
               ),
             );
@@ -212,7 +212,7 @@ void main() {
 
                   targets: [morphTarget1],
 
-                  flightConfig: .custom(delegate),
+                  flight: .custom(delegate),
                   child: ColoredBox(
                     color: destination ? Colors.blue : Colors.red,
                     child: const SizedBox.square(dimension: 80),

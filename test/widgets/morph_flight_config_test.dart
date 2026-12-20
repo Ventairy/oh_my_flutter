@@ -10,7 +10,112 @@ void main() {
 
     final morph = Morph(targets: [morphTarget1], child: const SizedBox());
 
-    expect(identical(morph.flightConfig, const MorphFlightConfig.auto()), isTrue);
+    expect(identical(morph.flight, const MorphFlightConfig.auto()), isTrue);
+  });
+
+  const blur = BlurSwapEffect(blur: 14, duration: Duration(milliseconds: 70));
+  const fade = CrossfadeSwapEffect();
+
+  Future<_MorphFlightConfigTestAppState> startSwap(
+    WidgetTester tester, {
+    MorphFlightConfig destinationFlight = const .swap(effect: fade),
+    bool watchDestination = false,
+  }) async {
+    final key = GlobalKey<_MorphFlightConfigTestAppState>();
+    await tester.pumpWidget(
+      _MorphFlightConfigTestApp(
+        key: key,
+        configuration: const .swap(effect: blur),
+        destinationFlight: destinationFlight,
+        curve: Curves.easeOutCubic,
+        watchDestination: watchDestination,
+      ),
+    );
+    await tester.pumpAndSettle();
+    key.currentState!.showDestination();
+    await tester.pump();
+    await tester.pump();
+    return key.currentState!;
+  }
+
+  testWidgets('when swapping whole widgets, it should blend both sizes at the curved flight progress', (tester) async {
+    await startSwap(tester);
+    await tester.pump(const Duration(milliseconds: 250));
+    final swap = tester.widget<Swap>(find.byType(Swap));
+    final sizes = [
+      for (final key in [_MorphFlightConfigTestApp.sourceKey, _MorphFlightConfigTestApp.destinationKey])
+        tester.getSize(find.descendant(of: find.byType(Swap), matching: find.byKey(key))),
+    ];
+    final progress = swap.progress!.value;
+    await tester.pumpAndSettle();
+    expect(
+      [swap.effect, progress, sizes, find.byType(Swap)],
+      [
+        blur,
+        closeTo(Curves.easeOutCubic.transform(.25), .001),
+        const [Size.square(40), Size.square(80)],
+        findsNothing,
+      ],
+    );
+  });
+
+  testWidgets('when a swap retargets mid-flight, it should carry the current blend into the new flight', (
+    tester,
+  ) async {
+    final state = await startSwap(tester);
+    await tester.pump(const Duration(milliseconds: 250));
+    final swaps = find.byType(Swap);
+    final original = tester.widget<Swap>(swaps).progress!.value;
+    state.showDestination(alignment: Alignment.bottomLeft);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final blend = tester.widgetList<Swap>(swaps).map((swap) => swap.progress!.value).toList();
+    await tester.pumpAndSettle();
+    expect(
+      [blend, swaps],
+      [
+        [inExclusiveRange(0, 1), original],
+        findsNothing,
+      ],
+    );
+  });
+
+  testWidgets('when returning after a swap settles, it should use the other endpoint’s effect', (tester) async {
+    final state = await startSwap(tester);
+    await tester.pumpAndSettle();
+    state.showSource();
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final effect = tester.widget<Swap>(find.byType(Swap)).effect;
+    await tester.pumpAndSettle();
+    expect(effect, same(fade));
+  });
+
+  testWidgets('when a watched destination resizes, it should update the incoming layer during the swap', (
+    tester,
+  ) async {
+    final state = await startSwap(tester, watchDestination: true);
+    await tester.pump(const Duration(milliseconds: 200));
+    state.resizeDestination();
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    final incoming = find.descendant(
+      of: find.byType(Swap),
+      matching: find.byKey(_MorphFlightConfigTestApp.destinationKey),
+    );
+    final size = tester.getSize(incoming);
+    await tester.pumpAndSettle();
+    expect(size, const Size.square(120));
+  });
+
+  testWidgets('when only one endpoint requests a swap, it should diagnose incompatible modes', (tester) async {
+    await startSwap(tester, destinationFlight: const .auto());
+    final error = tester.takeException();
+    await tester.pumpAndSettle();
+    expect(error.toString(), contains('endpoint delegate types are incompatible'));
   });
 
   for (final switchAt in [0.0, 0.4, 1.0]) {

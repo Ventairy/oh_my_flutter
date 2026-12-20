@@ -124,6 +124,13 @@ an event starts and switch to hours, minutes and seconds as it approaches.
 `PeriodicBuilder` refreshes part of a screen at regular intervals. For example,
 it can update a post’s age each time another minute passes since publication.
 
+### ProgressiveImage
+
+`ProgressiveImage` shows the best available version of a picture while the
+preferred one loads. For example, it can enlarge a profile thumbnail already
+on screen and replace it instantly when the full photo arrives. Only the
+preferred version can start a new request.
+
 ### Contour
 
 `Contour` follows a widget's visible edges with a colored border. It can do
@@ -146,7 +153,8 @@ between two positions, layouts, or screens.
 
 `Morph` creates that transition between matching widgets. It automatically
 adapts supported content and can do things such as expand a card into its
-details on another screen, including destinations that keep moving.
+details on another screen, including destinations that keep moving. It can
+also blend two complete widgets as they move using a Swap effect.
 
 #### MorphDescendant
 

@@ -34,7 +34,7 @@ final class _MorphNavigationScenario {
     key: ObjectKey(target),
     targets: [this.target],
 
-    flightConfig: .custom(delegate),
+    flight: .custom(delegate),
     onStart: () => started.add(names[target]!),
     onReceived: () => received.add(names[target]!),
     child: SizedBox(

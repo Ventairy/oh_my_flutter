@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_flutter/oh_my_flutter.dart';
@@ -5,14 +7,14 @@ import 'package:oh_my_flutter/oh_my_flutter.dart';
 void main() {
   const key = ValueKey('overdrag-child');
   Widget app({
-    void Function(Offset)? onOverdrag,
+    ValueChanged<Offset?>? onOverdrag,
     bool freeDrag = false,
     bool reducedMotion = false,
     bool handle = false,
     double sensitivity = 1,
     double dismissFraction = 0.5,
     InteractiveSwipeDismissDirection direction = InteractiveSwipeDismissDirection.down,
-    bool Function()? onDismiss,
+    FutureOr<bool> Function()? onDismiss,
     Widget child = const ColoredBox(color: Colors.white),
   }) => MaterialApp(
     home: MediaQuery(
@@ -54,7 +56,7 @@ void main() {
       testWidgets(
         'when dragging $drag for $direction with handle $handle, it should report excess without translating it',
         (tester) async {
-          final reports = <Offset>[];
+          final reports = <Offset?>[];
           await tester.pumpWidget(app(direction: direction, handle: handle, onOverdrag: reports.add));
           final initial = tester.getTopLeft(find.byKey(key));
           final gesture = await tester.startGesture(tester.getCenter(find.byKey(key)));
@@ -66,7 +68,7 @@ void main() {
           expect(
             [reports, displacement],
             [
-              [excess, Offset.zero],
+              [excess, null],
               movement,
             ],
           );
@@ -75,10 +77,10 @@ void main() {
     }
   }
 
-  testWidgets('when crossing rest repeatedly, it should report total restricted displacement and clear it', (
+  testWidgets('when returning to the boundary, it should report zero before ending the drag', (
     tester,
   ) async {
-    final reports = <Offset>[];
+    final reports = <Offset?>[];
     await tester.pumpWidget(app(onOverdrag: reports.add));
     final gesture = await tester.startGesture(tester.getCenter(find.byKey(key)));
     for (final delta in [const Offset(0, 100), const Offset(0, -60), const Offset(-20, -60), const Offset(20, 60)]) {
@@ -87,14 +89,48 @@ void main() {
     }
     await gesture.cancel();
     await tester.pumpAndSettle();
-    expect(reports, [const Offset(-20, -20), Offset.zero]);
+    expect(reports, [const Offset(-20, -20), Offset.zero, null]);
   });
+
+  testWidgets('when a tap or an allowed drag has no overdrag, it should send no reports', (tester) async {
+    final reports = <Offset?>[];
+    await tester.pumpWidget(app(onOverdrag: reports.add));
+    await tester.tap(find.byKey(key));
+    await tester.drag(find.byKey(key), const Offset(0, 60));
+    await tester.pumpAndSettle();
+    expect(reports, isEmpty);
+  });
+
+  for (final accepted in [false, true]) {
+    testWidgets('when async dismissal returns $accepted, it should end overdrag once before requesting dismissal', (
+      tester,
+    ) async {
+      final events = <Object?>[];
+      final decision = Completer<bool>();
+      await tester.pumpWidget(
+        app(
+          onOverdrag: events.add,
+          onDismiss: () {
+            events.add('dismiss');
+            return decision.future;
+          },
+        ),
+      );
+      final gesture = await tester.startGesture(tester.getCenter(find.byKey(key)));
+      await gesture.moveBy(const Offset(30, 180));
+      await gesture.up();
+      events.add('released');
+      decision.complete(accepted);
+      await tester.pumpAndSettle();
+      expect(events, [const Offset(30, 0), null, 'dismiss', 'released']);
+    });
+  }
 
   for (final reducedMotion in [false, true]) {
     testWidgets('when sensitivity changes with reduced motion $reducedMotion, it should still report raw input', (
       tester,
     ) async {
-      final reports = <Offset>[];
+      final reports = <Offset?>[];
       await tester.pumpWidget(app(sensitivity: 0.2, reducedMotion: reducedMotion, onOverdrag: reports.add));
       final initial = tester.getTopLeft(find.byKey(key));
       final gesture = await tester.startGesture(tester.getCenter(find.byKey(key)));
@@ -105,7 +141,7 @@ void main() {
       expect(
         [reports, tester.getTopLeft(find.byKey(key))],
         [
-          [const Offset(-80, -120), Offset.zero],
+          [const Offset(-80, -120), null],
           initial,
         ],
       );
@@ -113,7 +149,7 @@ void main() {
   }
 
   testWidgets('when freeDrag is enabled, it should move freely without reporting overdrag', (tester) async {
-    final reports = <Offset>[];
+    final reports = <Offset?>[];
     await tester.pumpWidget(app(freeDrag: true, onOverdrag: reports.add));
     final initial = tester.getTopLeft(find.byKey(key));
     final gesture = await tester.startGesture(tester.getCenter(find.byKey(key)));
@@ -129,8 +165,8 @@ void main() {
   testWidgets(
     'when the callback changes mid-gesture, it should clear the captured callback before using the next one',
     (tester) async {
-      final first = <Offset>[];
-      final next = <Offset>[];
+      final first = <Offset?>[];
+      final next = <Offset?>[];
       await tester.pumpWidget(app(onOverdrag: first.add));
       final gesture = await tester.startGesture(tester.getCenter(find.byKey(key)));
       await tester.pumpWidget(app(onOverdrag: next.add));
@@ -144,8 +180,8 @@ void main() {
       expect(
         [first, next],
         [
-          [const Offset(-40, -20), Offset.zero],
-          [const Offset(40, -20), Offset.zero],
+          [const Offset(-40, -20), null],
+          [const Offset(40, -20), null],
         ],
       );
     },
@@ -155,7 +191,7 @@ void main() {
     testWidgets('when release commits $commit, it should clear notifications without animating reported input', (
       tester,
     ) async {
-      final reports = <Offset>[];
+      final reports = <Offset?>[];
       var dismissals = 0;
       await tester.pumpWidget(
         app(
@@ -177,7 +213,7 @@ void main() {
       expect(
         [reports, dismissals],
         [
-          [const Offset(-40, -80), if (commit) const Offset(-40, 0), Offset.zero],
+          [const Offset(-40, -80), if (commit) const Offset(-40, 0), null],
           if (commit) 1 else 0,
         ],
       );
@@ -185,14 +221,14 @@ void main() {
   }
 
   testWidgets('when only allowed movement changes, it should not repeat the same overdrag report', (tester) async {
-    final reports = <Offset>[];
+    final reports = <Offset?>[];
     await tester.pumpWidget(app(onOverdrag: reports.add));
     final gesture = await tester.startGesture(tester.getCenter(find.byKey(key)));
     await gesture.moveBy(const Offset(-20, 40));
     await gesture.moveBy(const Offset(0, 20));
     await gesture.cancel();
     await tester.pumpAndSettle();
-    expect(reports, [const Offset(-20, 0), Offset.zero]);
+    expect(reports, [const Offset(-20, 0), null]);
   });
 
   for (final axis in [Axis.vertical, Axis.horizontal]) {
@@ -201,7 +237,7 @@ void main() {
         testWidgets(
           'when pulling $axis over reverse $reverse content at boundary $atBoundary, it should report only unconsumed input',
           (tester) async {
-            final reports = <Offset>[];
+            final reports = <Offset?>[];
             final controller = ScrollController();
             addTearDown(controller.dispose);
             await tester.pumpWidget(
@@ -226,7 +262,7 @@ void main() {
             await tester.pump();
             await gesture.cancel();
             await tester.pumpAndSettle();
-            expect(reports, atBoundary ? [delta, Offset.zero] : isEmpty);
+            expect(reports, atBoundary ? [delta, null] : isEmpty);
           },
         );
       }
@@ -234,7 +270,7 @@ void main() {
   }
 
   testWidgets('when scrolling reaches its boundary, it should exclude previous scroll travel', (tester) async {
-    final reports = <Offset>[];
+    final reports = <Offset?>[];
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -258,14 +294,14 @@ void main() {
     }
     await gesture.cancel();
     await tester.pumpAndSettle();
-    expect(reports, [const Offset(0, -10), Offset.zero]);
+    expect(reports, [const Offset(0, -10), null]);
   });
   testWidgets('when an outer scrollable can consume the pull, it should not report inner-edge overdrag', (
     tester,
   ) async {
     final outer = ScrollController();
     final inner = ScrollController();
-    final reports = <Offset>[];
+    final reports = <Offset?>[];
     addTearDown(outer.dispose);
     addTearDown(inner.dispose);
     await tester.pumpWidget(
@@ -303,7 +339,7 @@ void main() {
   testWidgets('when a handle is dragged over scrolled content, it should report input and freeze scrolling', (
     tester,
   ) async {
-    final reports = <Offset>[];
+    final reports = <Offset?>[];
     final controller = ScrollController(initialScrollOffset: 200);
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -327,14 +363,14 @@ void main() {
     expect(
       [reports, offset],
       [
-        [const Offset(-40, -80), Offset.zero],
+        [const Offset(-40, -80), null],
         200.0,
       ],
     );
   });
 
   testWidgets('when an edge cooldown expires while idle, it should resume reporting unconsumed input', (tester) async {
-    final reports = <Offset>[];
+    final reports = <Offset?>[];
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -372,12 +408,12 @@ void main() {
       [blockedCount, reports],
       [
         0,
-        [const Offset(0, -20), Offset.zero],
+        [const Offset(0, -20), null],
       ],
     );
   });
   testWidgets('when a callback is added during a gesture, it should report only from the next gesture', (tester) async {
-    final reports = <Offset>[];
+    final reports = <Offset?>[];
     await tester.pumpWidget(app());
     final first = await tester.startGesture(tester.getCenter(find.byKey(key)));
     await tester.pumpWidget(app(onOverdrag: reports.add));
@@ -388,20 +424,20 @@ void main() {
     await second.moveBy(const Offset(40, -20));
     await second.cancel();
     await tester.pumpAndSettle();
-    expect(reports, [const Offset(40, -20), Offset.zero]);
+    expect(reports, [const Offset(40, -20), null]);
   });
 
   testWidgets('when a callback is removed during a gesture, it should still clear the captured callback', (
     tester,
   ) async {
-    final reports = <Offset>[];
+    final reports = <Offset?>[];
     await tester.pumpWidget(app(onOverdrag: reports.add));
     final gesture = await tester.startGesture(tester.getCenter(find.byKey(key)));
     await gesture.moveBy(const Offset(-40, -20));
     await tester.pumpWidget(app());
     await gesture.cancel();
     await tester.pumpAndSettle();
-    expect(reports, [const Offset(-40, -20), Offset.zero]);
+    expect(reports, [const Offset(-40, -20), null]);
   });
   for (final handle in [false, true]) {
     for (final (direction, forward, sideways) in [
@@ -415,7 +451,7 @@ void main() {
           'when a handle $handle starts outside $direction with opposite $opposite, it should not become a dismissal',
           (tester) async {
             var dismissals = 0;
-            final reports = <Offset>[];
+            final reports = <Offset?>[];
             await tester.pumpWidget(
               app(
                 direction: direction,
@@ -441,7 +477,7 @@ void main() {
               [
                 0,
                 Offset.zero,
-                [firstOffset, firstOffset + forward * 240, Offset.zero],
+                [firstOffset, firstOffset + forward * 240, null],
               ],
             );
           },

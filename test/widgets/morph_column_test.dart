@@ -2286,7 +2286,7 @@ void main() {
 
                             targets: [morphTarget11],
 
-                            flightConfig: const .auto(
+                            flight: const .auto(
                               childSwitchAt: 0.97,
                             ),
                             child: Column(
@@ -2409,7 +2409,7 @@ void main() {
                                   key: ValueKey<Object>(ValueKey(('nested-column', compact))),
 
                                   targets: [morphTarget13],
-                                  flightConfig: const .auto(
+                                  flight: const .auto(
                                     childSwitchAt: 0.97,
                                   ),
                                   child: Column(
@@ -3307,7 +3307,7 @@ void main() {
                                     ),
                                   ],
 
-                                  flightConfig: .auto(
+                                  flight: .auto(
                                     childSwitchAt: expanded ? 0.3 : 0.1,
                                   ),
                                   child: Column(
@@ -3843,7 +3843,7 @@ class _ColumnMorphTestAppState extends State<_ColumnMorphTestApp> {
                   key: ValueKey(_destination),
                   targets: [_morphTarget23],
 
-                  flightConfig: .auto(
+                  flight: .auto(
                     childSwitchAt: widget.switchThreshold,
                     childTransition: widget.switchTransition,
                   ),

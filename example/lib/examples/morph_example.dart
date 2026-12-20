@@ -16,6 +16,7 @@ class _MorphExampleState extends State<MorphExample> {
   final _snapshot = MorphTarget(tag: 'example-snapshot-morph', duration: const Duration(milliseconds: 900));
   final _hidden = MorphTarget(tag: 'example-hidden-morph', duration: const Duration(milliseconds: 900));
   final _text = MorphTarget(tag: 'example-text-switch', duration: const Duration(milliseconds: 900));
+  static const _routeFlight = MorphFlightConfig.swap(effect: BlurSwapEffect());
   final _routeSource = MorphTarget(tag: 'example-route-morph');
 
   Future<void> _openRoute() {
@@ -37,6 +38,7 @@ class _MorphExampleState extends State<MorphExample> {
                       padding: const EdgeInsets.all(24),
                       child: Morph(
                         targets: [destination],
+                        flight: _routeFlight,
                         child: const Text(
                           'Route destination',
                           style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
@@ -90,7 +92,7 @@ class _MorphExampleState extends State<MorphExample> {
           key: ValueKey(_expanded),
           targets: [_text],
 
-          flightConfig: .auto(
+          flight: .auto(
             childTransition: (child, animation) {
               return FadeTransition(opacity: animation, child: child);
             },
@@ -103,7 +105,7 @@ class _MorphExampleState extends State<MorphExample> {
         ),
         FilledButton.tonal(
           onPressed: _openRoute,
-          child: Morph(targets: [_routeSource], child: const Text('Open route Morph')),
+          child: Morph(targets: [_routeSource], flight: _routeFlight, child: const Text('Open route Morph')),
         ),
       ],
     );

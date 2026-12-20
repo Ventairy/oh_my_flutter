@@ -33,7 +33,7 @@ void main() {
                 key: ValueKey(value),
                 targets: [sourceTarget],
 
-                flightConfig: const MorphFlightConfig.custom(_SnapshotFlightDelegate(crossFade: true)),
+                flight: const MorphFlightConfig.custom(_SnapshotFlightDelegate(crossFade: true)),
                 child: SizedBox(
                   width: value ? 120 : 80,
                   height: value ? 90 : 60,
@@ -270,7 +270,7 @@ void main() {
               key: const ValueKey(0),
 
               targets: [morphTarget1],
-              flightConfig: const .custom(_SnapshotFlightDelegate()),
+              flight: const .custom(_SnapshotFlightDelegate()),
               child: SizedBox(
                 width: index == 0 ? 80 : 120,
                 height: index == 0 ? 60 : 90,

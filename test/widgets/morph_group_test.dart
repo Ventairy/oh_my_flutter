@@ -243,7 +243,7 @@ void main() {
                   child: Morph(
                     key: ValueKey(destination),
                     targets: [target],
-                    flightConfig: .custom(
+                    flight: .custom(
                       _ConditionalWatchedGroupFlightDelegate(
                         group: group,
                         capturesGroup: capturesGroup,

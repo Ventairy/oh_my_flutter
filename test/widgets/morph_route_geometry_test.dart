@@ -293,7 +293,7 @@ void main() {
                     child: Morph(
                       key: ValueKey(rect),
                       targets: [scene.target],
-                      flightConfig: .custom(scene.delegate),
+                      flight: .custom(scene.delegate),
                       child: const ColoredBox(color: Colors.blue),
                     ),
                   ),

@@ -155,14 +155,14 @@ abstract final class MorphBenchmarkWorkloads {
         final batch = generation ~/ scenario.snapshotMutationsPerBatch;
         width += (batch % 5) * 2;
       }
-      final flightConfig = registeredContent
+      final flight = registeredContent
           ? const MorphFlightConfig.custom(RegisteredDelegate())
           : const MorphFlightConfig.auto();
       return Morph(
         key: ValueKey(expanded),
         targets: [target],
 
-        flightConfig: flightConfig,
+        flight: flight,
         onStart: onStart,
         onEnd: onEnd,
         child: Container(
@@ -431,7 +431,7 @@ abstract final class MorphBenchmarkWorkloads {
       return Morph(
         key: ValueKey(destination),
         targets: [target],
-        flightConfig: .custom(delegate),
+        flight: .custom(delegate),
         onStart: onStart,
         onEnd: onEnd,
         child: SizedBox(

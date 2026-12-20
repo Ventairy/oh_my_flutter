@@ -80,7 +80,7 @@ class _SnapshotFlightHarnessState extends State<_SnapshotFlightHarness> {
             key: ValueKey(endpoint),
 
             targets: [_morphTarget1],
-            flightConfig: .custom(widget.delegate),
+            flight: .custom(widget.delegate),
             child: SizedBox(
               key: ValueKey(endpoint),
               width: 80 + endpoint * 40 + sizeChange.width,

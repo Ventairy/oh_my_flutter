@@ -1222,7 +1222,7 @@ void main() {
 
                       targets: [morphTarget17],
 
-                      flightConfig: .auto(
+                      flight: .auto(
                         childTransition: (child, animation) {
                           return FadeTransition(
                             key: const ValueKey(
@@ -1372,7 +1372,7 @@ void main() {
 
                       targets: [morphTarget18],
 
-                      flightConfig: .auto(
+                      flight: .auto(
                         childTransition: (child, animation) {
                           transitionBuilds += 1;
                           return FadeTransition(
@@ -1476,7 +1476,7 @@ void main() {
 
                       targets: [morphTarget19],
 
-                      flightConfig: .auto(
+                      flight: .auto(
                         childTransition: (child, animation) {
                           return FractionalTranslation(
                             translation: const Offset(0.5, 0),
@@ -2289,7 +2289,7 @@ void main() {
 
                       targets: [morphTarget27],
 
-                      flightConfig: .auto(
+                      flight: .auto(
                         childTransition: (child, animation) {
                           return FadeTransition(
                             opacity: animation,

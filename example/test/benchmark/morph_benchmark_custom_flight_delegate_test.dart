@@ -25,7 +25,7 @@ void main() {
                   key: ValueKey(destination),
                   targets: [target],
 
-                  flightConfig: const .custom(BenchmarkCustomFlightDelegate()),
+                  flight: const .custom(BenchmarkCustomFlightDelegate()),
                   child: ColoredBox(color: destination ? Colors.blue : Colors.red),
                 ),
               ),

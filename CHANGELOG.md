@@ -1,3 +1,18 @@
+## Unreleased
+
+- Show the best available preview with [`ProgressiveImage`](doc/widgets/progressive_image.md).
+  Rank versions of a photo, reuse previews already in memory or loading, and
+  retry a failed request while keeping the preview visible.
+
+- **Breaking:** Rename `Morph.flightConfig` to `Morph.flight`. Keep using
+  `MorphFlightConfig.auto` and `MorphFlightConfig.custom` with the new argument.
+- Blend complete widgets during a Morph with
+  [`flight: .swap(effect: BlurSwapEffect())`](doc/widgets/morph.md#blend-two-complete-widgets).
+
+- **Breaking:** Update `InteractiveSwipeDismiss.onOverdrag` callbacks to accept
+  `Offset?`. Use `Offset.zero` for a return to the boundary while dragging and
+  `null` for release or cancellation after overdrag.
+
 ## 0.40.0
 
 - **Breaking:** Choose timed effects with `MotionEffect` factories such as

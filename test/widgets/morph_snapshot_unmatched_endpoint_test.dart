@@ -22,7 +22,7 @@ class _MorphSnapshotTest {
       child: Morph(
         key: ValueKey(destination),
         targets: [parentTarget],
-        flightConfig: .auto(childSwitchAt: matched ? 0.5 : 0),
+        flight: .auto(childSwitchAt: matched ? 0.5 : 0),
         child: SizedBox(
           width: destination ? 240 : 120,
           height: destination ? 180 : 80,

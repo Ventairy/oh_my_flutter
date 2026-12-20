@@ -2,7 +2,7 @@ part of 'morph.dart';
 
 /// Chooses how a shared element appears while moving between matching widgets.
 ///
-/// Set [Morph.flightConfig] to configure the visual shown during a transition.
+/// Set [Morph.flight] to configure the visual shown during a transition.
 /// The departing endpoint supplies the configuration for that direction.
 ///
 /// See the [Morph guide](https://github.com/Ventairy/oh_my_flutter/blob/main/doc/widgets/morph.md)
@@ -25,6 +25,16 @@ sealed class MorphFlightConfig {
     double childSwitchAt,
     Widget Function(Widget child, Animation<double> animation)? childTransition,
   }) = _MorphAutoFlightConfiguration;
+
+  /// Blends both complete widgets with [effect] as they move and resize.
+  ///
+  /// Use this at both endpoints. The departing widget chooses the effect.
+  /// The blend follows the flight's curved progress, including interactive
+  /// reversals. The effect's own duration and curve do not apply.
+  ///
+  /// Both widgets appear together. Use distinct global keys or register
+  /// sensitive subtrees with [MorphDescendant].
+  const factory swap({required SwapEffect effect}) = _MorphSwapFlightConfiguration;
 
   /// Uses [delegate] to capture, interpolate, and build the shared visual.
   ///

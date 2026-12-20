@@ -68,8 +68,11 @@ child immediately.
 
 ## Follow a gesture or another animation
 
-Use `Swap.driven` to move between two known children. For example, a custom
-Morph flight can keep the content in sync with the moving surface.
+To [blend two complete widgets during a Morph](morph.md#blend-two-complete-widgets),
+set `flight: const .swap(effect: BlurSwapEffect(blur: 14))` at both ends.
+
+Use `Swap.driven` when you supply the animation yourself. For example, a
+custom Morph delegate can swap one part of a larger moving surface.
 
 ```dart
 import 'package:flutter/widgets.dart';

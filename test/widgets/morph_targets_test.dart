@@ -66,7 +66,7 @@ void main() {
       Widget endpoint(List<MorphTarget> targets) => Center(
         child: Morph(
           targets: targets,
-          flightConfig: config,
+          flight: config,
           child: const SizedBox(width: 100, height: 100),
         ),
       );
@@ -225,7 +225,7 @@ void main() {
           Expanded(
             child: Morph(
               targets: [targetIncompatible],
-              flightConfig: const MorphFlightConfig.custom(MorphTargetsTestDelegate()),
+              flight: const MorphFlightConfig.custom(MorphTargetsTestDelegate()),
               child: const SizedBox(width: 100, height: 100),
             ),
           ),
@@ -396,7 +396,7 @@ void main() {
             targetB,
           ],
           onStart: () => starts++,
-          flightConfig: const MorphFlightConfig.custom(MorphTargetsTestDelegate()),
+          flight: const MorphFlightConfig.custom(MorphTargetsTestDelegate()),
           child: const SizedBox(width: 100, height: 100),
         ),
       ),
@@ -521,7 +521,7 @@ void main() {
     Widget captured(List<MorphTarget> targets) => Center(
       child: Morph(
         targets: targets,
-        flightConfig: MorphFlightConfig.custom(delegate),
+        flight: MorphFlightConfig.custom(delegate),
         child: const SizedBox(width: 100, height: 100),
       ),
     );

@@ -1382,7 +1382,7 @@ class _MorphState extends State<MorphBenchmark>
       targets: [_target('benchmark-watch-custom', watchDestination: true)],
       onStart: _handleFlightStarted,
       onEnd: _handleFlightEnded,
-      flightConfig: const .custom(BenchmarkCustomFlightDelegate()),
+      flight: const .custom(BenchmarkCustomFlightDelegate()),
       child: ColoredBox(key: _endpointKey('watch-custom'), color: color),
     );
     return _buildWatchedGeometry(
@@ -1474,7 +1474,7 @@ class _MorphState extends State<MorphBenchmark>
       key: ValueKey(_expanded),
       targets: [_target(fade ? 'benchmark-raw-fade' : 'benchmark-raw-null')],
 
-      flightConfig: .auto(childTransition: transition),
+      flight: .auto(childTransition: transition),
       onStart: _handleFlightStarted,
       onEnd: _handleFlightEnded,
       child: Container(
@@ -1606,7 +1606,7 @@ class _MorphState extends State<MorphBenchmark>
       key: ValueKey(_expanded),
       targets: [_target('benchmark-column-unmatched')],
 
-      flightConfig: .auto(
+      flight: .auto(
         childTransition: (child, animation) {
           return FadeTransition(opacity: animation, child: child);
         },

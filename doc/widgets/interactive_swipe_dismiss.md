@@ -190,7 +190,9 @@ captured when a gesture starts, so changes apply to the next gesture.
 
 ## Observe movement outside the dismissal direction
 
-Use `onOverdrag` to receive movement that the wrapper does not translate:
+Use `onOverdrag` to show resistance while a finger is down and start a return
+animation when the gesture ends. The callback reports input. You choose how
+to move the content.
 
 ```dart
 InteractiveSwipeDismiss(
@@ -200,18 +202,26 @@ InteractiveSwipeDismiss(
 )
 ```
 
-Here, `overdragOffset` is a consumer-owned `ValueNotifier<Offset>`. The callback
-only reports input; it does not move the child.
+Here, `overdragOffset` is a `ValueNotifier<Offset?>` initialized to `null`.
+For a downward dismissal, the wrapper follows downward movement and reports
+any sideways or upward travel. For example, a finger that drifts left and
+then moves back into the allowed direction produces this sequence.
 
-For a gesture eligible for downward dismissal, downward travel remains normal.
-Upward and sideways travel is reported together, including diagonal pulls. Offsets are accumulated
-logical pixels before sensitivity, with negative x for left and negative y
-for up. The callback runs when this restricted offset changes. Moving back
-into the allowed direction, releasing, or cancelling reports zero when needed.
+| Report | Meaning |
+| --- | --- |
+| `Offset(-20, 0)` | The finger is 20 logical pixels to the left. |
+| `Offset.zero` | The finger has returned to the boundary and is still down. |
+| `null` | The finger lifted or the gesture was cancelled. |
+
+The first report is always nonzero. Each change gives the total restricted
+movement before sensitivity, with negative x for left and negative y for up.
+Releasing while still pulling sends `null` directly. Each gesture with
+overdrag ends with one `null` before any dismissal request. Taps and drags
+that stay in the allowed direction send nothing.
 
 If the initial direction rules out dismissal, the callback reports the entire
 accumulated drag offset. Turning toward the dismissal direction stays overdrag
-until the finger lifts; returning to the starting position reports zero.
+until the finger lifts. Returning to the starting position reports zero.
 
 Scrollable content keeps the gesture until its touched scroll chain reaches
 the boundary in the pull direction. Handles can begin overdrag regardless of

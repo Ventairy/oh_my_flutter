@@ -19,7 +19,7 @@ void main() {
       key: key,
       targets: targets,
       onStart: onStart,
-      flightConfig: .custom(
+      flight: .custom(
         _CandidateDelegate(onCapture: onCapture, onFlight: onFlight),
       ),
       child: const SizedBox(width: 100, height: 100),
@@ -177,7 +177,7 @@ void main() {
                 child: Morph(
                   key: ValueKey(destination),
                   targets: targets,
-                  flightConfig: .custom(
+                  flight: .custom(
                     _SnapshotCandidateDelegate(
                       onCapture: destination
                           ? (target) {
@@ -256,7 +256,7 @@ void main() {
     Widget appearance() => Center(
       child: Morph(
         targets: [target],
-        flightConfig: const MorphFlightConfig.custom(_SnapshotCandidateDelegate()),
+        flight: const MorphFlightConfig.custom(_SnapshotCandidateDelegate()),
         child: SizedBox.square(
           dimension: 100,
           child: MorphDescendant(

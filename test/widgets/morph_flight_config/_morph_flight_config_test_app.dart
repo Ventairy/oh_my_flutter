@@ -3,6 +3,8 @@ part of '../morph_flight_config_test.dart';
 class _MorphFlightConfigTestApp extends StatefulWidget {
   const new({
     this.configuration,
+    this.destinationFlight,
+    this.watchDestination = false,
     this.curve = Curves.linear,
     this.snapshot = false,
     super.key,
@@ -13,6 +15,8 @@ class _MorphFlightConfigTestApp extends StatefulWidget {
   static const ValueKey<String> snapshotKey = ValueKey('snapshot');
 
   final MorphFlightConfig? configuration;
+  final MorphFlightConfig? destinationFlight;
+  final bool watchDestination;
   final Curve curve;
   final bool snapshot;
 
@@ -25,19 +29,26 @@ class _MorphFlightConfigTestAppState extends State<_MorphFlightConfigTestApp> {
     tag: 'child-config',
     duration: const Duration(seconds: 1),
     curve: widget.curve,
+    watchDestination: widget.watchDestination,
   );
 
   final _morphObserver1 = MorphNavigatorObserver();
 
-  var _destination = false;
+  var _alignment = Alignment.topLeft;
+  double _destinationSize = 80;
 
-  void showDestination() => setState(() => _destination = true);
+  void resizeDestination() => setState(() => _destinationSize = 120);
+
+  void showSource() => setState(() => _alignment = Alignment.topLeft);
+
+  void showDestination({Alignment alignment = Alignment.bottomRight}) => setState(() => _alignment = alignment);
 
   @override
   Widget build(BuildContext context) {
-    final size = _destination ? 80.0 : 40.0;
+    final destination = _alignment != Alignment.topLeft;
+    final size = destination ? _destinationSize : 40.0;
     final child = Builder(
-      key: _destination ? _MorphFlightConfigTestApp.destinationKey : _MorphFlightConfigTestApp.sourceKey,
+      key: destination ? _MorphFlightConfigTestApp.destinationKey : _MorphFlightConfigTestApp.sourceKey,
       builder: (context) {
         final content = SizedBox.square(
           dimension: size,
@@ -52,25 +63,21 @@ class _MorphFlightConfigTestAppState extends State<_MorphFlightConfigTestApp> {
             : content;
       },
     );
-    final configuration = widget.configuration;
+    final configuration = destination ? widget.destinationFlight ?? widget.configuration : widget.configuration;
     return MaterialApp(
       navigatorObservers: [_morphObserver1],
       home: Align(
-        alignment: _destination ? Alignment.bottomRight : Alignment.topLeft,
+        alignment: _alignment,
         child: configuration == null
             ? Morph(
-                key: ValueKey(_destination),
-
+                key: ValueKey(_alignment),
                 targets: [_morphTarget1],
-
                 child: child,
               )
             : Morph(
-                key: ValueKey(_destination),
-
+                key: ValueKey(_alignment),
                 targets: [_morphTarget1],
-
-                flightConfig: configuration,
+                flight: configuration,
                 child: child,
               ),
       ),

@@ -38,7 +38,7 @@ void main() {
 
               targets: [morphTarget1],
 
-              flightConfig: const .auto(childSwitchAt: 0.8),
+              flight: const .auto(childSwitchAt: 0.8),
               child: SizedBox(
                 key: ValueKey(value),
                 width: value > 0 ? 200 : 160,

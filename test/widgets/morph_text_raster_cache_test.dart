@@ -520,7 +520,7 @@ class _WrappingColumnRasterAppState extends State<_WrappingColumnRasterApp> {
             targets: [
               _morphTarget5.putIfAbsent('wrapping-column-raster', () => MorphTarget(tag: 'wrapping-column-raster')),
             ],
-            flightConfig: const .auto(
+            flight: const .auto(
               childSwitchAt: 0.9,
             ),
             child: Column(

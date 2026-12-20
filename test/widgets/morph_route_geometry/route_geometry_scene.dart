@@ -66,7 +66,7 @@ class RouteGeometryScene {
                 transform: contentTransform ?? Matrix4.identity(),
                 child: Morph(
                   targets: [target],
-                  flightConfig: .custom(delegate),
+                  flight: .custom(delegate),
                   child: ColoredBox(key: ValueKey(incoming ? 'destination' : 'source'), color: Colors.blue),
                 ),
               ),

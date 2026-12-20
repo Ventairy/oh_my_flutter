@@ -5,6 +5,41 @@ import 'package:oh_my_flutter/oh_my_flutter.dart';
 import 'morph_gesture_start/gesture_start_scene.dart';
 
 void main() {
+  testWidgets('when a back swipe pauses, reverses and cancels, it should keep the swap in sync', (tester) async {
+    final scene = GestureStartScene(flight: const .swap(effect: BlurSwapEffect()));
+    await scene.open(tester);
+    final gesture = await tester.startGesture(const Offset(1, 350));
+    await gesture.moveBy(const Offset(20, 0));
+    await tester.pump();
+    await gesture.moveBy(const Offset(120, 0));
+    await tester.pump();
+    final progress = tester.widget<Swap>(find.byType(Swap)).progress!;
+    final moved = progress.value;
+    await tester.pump(const Duration(milliseconds: 300));
+    final held = progress.value;
+    await gesture.moveBy(const Offset(-80, 0));
+    await tester.pump();
+    final reversed = progress.value;
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+    expect(
+      [moved, held, reversed, scene.navigator.currentState!.canPop(), find.byType(Swap)],
+      [inExclusiveRange(0, 1), moved, inExclusiveRange(0, moved), true, findsNothing],
+    );
+  });
+
+  testWidgets('when motion is reduced, it should skip the swap during a back swipe', (tester) async {
+    final scene = GestureStartScene(reducedMotion: true, flight: const .swap(effect: BlurSwapEffect()));
+    await scene.open(tester);
+    final gesture = await tester.startGesture(const Offset(1, 350));
+    await gesture.moveBy(const Offset(100, 0));
+    await tester.pump();
+    final swaps = find.byType(Swap).evaluate().length;
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+    expect(swaps, 0);
+  });
+
   for (final material in [false, true]) {
     testWidgets(
       'when ${material ? 'Material' : 'Cupertino'} Back first moves, it should paint one stationary shared element in that frame',

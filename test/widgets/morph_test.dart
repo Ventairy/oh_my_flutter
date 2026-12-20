@@ -277,7 +277,7 @@ class _TimedRouteMorphTestAppState extends State<_TimedRouteMorphTestApp> {
         ),
       ],
 
-      flightConfig: .custom(
+      flight: .custom(
         _TestFlightDelegate(
           color,
           captures,
@@ -508,7 +508,7 @@ class _RouteStartSynchronizationTestAppState extends State<_RouteStartSynchroniz
         ),
       ],
 
-      flightConfig: .custom(
+      flight: .custom(
         _TestFlightDelegate(
           color,
           widget.captures,
@@ -706,7 +706,7 @@ class _HeldRouteMorphTestAppState extends State<_HeldRouteMorphTestApp> {
         ),
       ],
 
-      flightConfig: .custom(
+      flight: .custom(
         _TestFlightDelegate(
           color,
           widget.captures,
@@ -881,7 +881,7 @@ Widget _paintedMorphEndpoint({
     key: endpointKey,
     targets: [target],
 
-    flightConfig: .custom(flightDelegate),
+    flight: .custom(flightDelegate),
     child: child,
   );
 }
@@ -1045,7 +1045,7 @@ class _RebuildingRouteTestAppState extends State<_RebuildingRouteTestApp> {
                 Morph(
                   key: const ValueKey('appearance-29070'),
                   targets: [_morphTarget10],
-                  flightConfig: .custom(
+                  flight: .custom(
                     _TestFlightDelegate(
                       Colors.red,
                       widget.captures,
@@ -1072,7 +1072,7 @@ class _RebuildingRouteTestAppState extends State<_RebuildingRouteTestApp> {
                                   child: Morph(
                                     key: const ValueKey('appearance-30377'),
                                     targets: [_morphTarget10],
-                                    flightConfig: .custom(
+                                    flight: .custom(
                                       _TestFlightDelegate(
                                         Colors.blue,
                                         widget.captures,
@@ -1611,7 +1611,7 @@ class _SameScreenDuringRoutePopTestAppState extends State<_SameScreenDuringRoute
         ),
       ],
 
-      flightConfig: .custom(_TestFlightDelegate(color, widget.captures)),
+      flight: .custom(_TestFlightDelegate(color, widget.captures)),
       child: SizedBox.square(key: childKey, dimension: 48),
     );
   }
@@ -1903,7 +1903,7 @@ void main() {
               key: const ValueKey('appearance-57072'),
               targets: [morphTarget16],
 
-              flightConfig: .custom(
+              flight: .custom(
                 _TestFlightDelegate(
                   Colors.red,
                   captures,
@@ -1916,7 +1916,7 @@ void main() {
               key: const ValueKey('appearance-57460'),
               targets: [morphTarget16],
 
-              flightConfig: .custom(
+              flight: .custom(
                 _TestFlightDelegate(
                   Colors.blue,
                   captures,
@@ -1945,7 +1945,7 @@ void main() {
       final morph = Morph(
         key: const ValueKey('appearance-58334'),
         targets: [morphTarget18],
-        flightConfig: const .custom(_TestFlightDelegate(Colors.red, [])),
+        flight: const .custom(_TestFlightDelegate(Colors.red, [])),
         child: const SizedBox.shrink(),
       );
 
@@ -1969,7 +1969,7 @@ void main() {
               key: const ValueKey('appearance-58990'),
               targets: [morphTarget19],
 
-              flightConfig: .custom(
+              flight: .custom(
                 _TestFlightDelegate(
                   Colors.red,
                   captures,
@@ -1982,7 +1982,7 @@ void main() {
               key: const ValueKey('appearance-59378'),
               targets: [morphTarget19],
 
-              flightConfig: .custom(
+              flight: .custom(
                 _TestFlightDelegate(
                   Colors.blue,
                   captures,
@@ -2025,13 +2025,13 @@ void main() {
             source: Morph(
               key: const ValueKey('appearance-60753'),
               targets: [morphTarget21],
-              flightConfig: .custom(delegate),
+              flight: .custom(delegate),
               child: const SizedBox.square(dimension: 48),
             ),
             destination: Morph(
               key: const ValueKey('appearance-60963'),
               targets: [morphTarget21],
-              flightConfig: .custom(delegate),
+              flight: .custom(delegate),
               child: const SizedBox.square(dimension: 48),
             ),
           ),
@@ -2070,7 +2070,7 @@ void main() {
                 return Morph(
                   key: const ValueKey('appearance-62291'),
                   targets: [morphTarget23],
-                  flightConfig: .custom(_TestFlightDelegate(Colors.red, captures)),
+                  flight: .custom(_TestFlightDelegate(Colors.red, captures)),
                   child: SizedBox.square(
                     key: const ValueKey('stable-child'),
                     dimension: 48 + (generation * 0),
@@ -2113,7 +2113,7 @@ void main() {
                       builder: (context) => Morph(
                         key: const ValueKey('appearance-63717'),
                         targets: [morphTarget24],
-                        flightConfig: .custom(
+                        flight: .custom(
                           _TestFlightDelegate(
                             Colors.red,
                             captures,
@@ -2299,7 +2299,7 @@ void main() {
                       Morph(
                         key: const ValueKey('same-screen-source-endpoint'),
                         targets: [morphTarget27],
-                        flightConfig: .custom(
+                        flight: .custom(
                           _TestFlightDelegate(
                             Colors.red,
                             captures,
@@ -2316,7 +2316,7 @@ void main() {
                             'same-screen-destination-endpoint',
                           ),
                           targets: [morphTarget27],
-                          flightConfig: .custom(
+                          flight: .custom(
                             _TestFlightDelegate(
                               Colors.blue,
                               captures,
@@ -2372,7 +2372,7 @@ void main() {
                       Morph(
                         key: const ValueKey('appearance-72672'),
                         targets: [morphTarget29],
-                        flightConfig: .custom(
+                        flight: .custom(
                           _TestFlightDelegate(
                             value.color,
                             captures,
@@ -2384,7 +2384,7 @@ void main() {
                         Morph(
                           key: const ValueKey('fresh-live-destination'),
                           targets: [morphTarget29],
-                          flightConfig: .custom(
+                          flight: .custom(
                             _TestFlightDelegate(
                               Colors.blue,
                               captures,
@@ -2777,7 +2777,7 @@ void main() {
                     child: Morph(
                       key: const ValueKey('appearance-86449'),
                       targets: [morphTarget37],
-                      flightConfig: .custom(
+                      flight: .custom(
                         _TestFlightDelegate(
                           Colors.red,
                           captures,
@@ -2803,7 +2803,7 @@ void main() {
                     child: Morph(
                       key: const ValueKey('appearance-87508'),
                       targets: [morphTarget37],
-                      flightConfig: .custom(
+                      flight: .custom(
                         _TestFlightDelegate(
                           Colors.blue,
                           captures,
@@ -4977,7 +4977,7 @@ void main() {
             source: Morph(
               key: const ValueKey('appearance-151827'),
               targets: [morphTarget55],
-              flightConfig: .custom(
+              flight: .custom(
                 _TestFlightDelegate(
                   Colors.red,
                   captures,
@@ -4988,7 +4988,7 @@ void main() {
             destination: Morph(
               key: const ValueKey('appearance-151827'),
               targets: [morphTarget55],
-              flightConfig: .custom(
+              flight: .custom(
                 _IncompatibleTestFlightDelegate(
                   Colors.blue,
                   captures,
@@ -5031,14 +5031,14 @@ void main() {
               child: Morph(
                 key: const ValueKey('appearance-153379'),
                 targets: [morphTarget57],
-                flightConfig: .custom(_TestFlightDelegate(Colors.red, captures)),
+                flight: .custom(_TestFlightDelegate(Colors.red, captures)),
                 child: const SizedBox.square(dimension: 40),
               ),
             ),
             destination: Morph(
               key: const ValueKey('appearance-153645'),
               targets: [morphTarget57],
-              flightConfig: .custom(_TestFlightDelegate(Colors.blue, captures)),
+              flight: .custom(_TestFlightDelegate(Colors.blue, captures)),
               child: const SizedBox.square(dimension: 80),
             ),
           ),
@@ -5073,7 +5073,7 @@ void main() {
               key: const ValueKey('appearance-154673'),
               targets: [morphTarget59],
 
-              flightConfig: .custom(
+              flight: .custom(
                 _TestFlightDelegate(
                   Colors.red,
                   captures,
@@ -5086,7 +5086,7 @@ void main() {
               key: const ValueKey('appearance-155070'),
               targets: [morphTarget59],
 
-              flightConfig: .custom(
+              flight: .custom(
                 _TestFlightDelegate(
                   Colors.blue,
                   captures,
@@ -5163,7 +5163,7 @@ void main() {
             key: ValueKey<Object>(ValueKey<int>(color.toARGB32())),
             targets: [morphTarget61],
 
-            flightConfig: .custom(
+            flight: .custom(
               _TestFlightDelegate(
                 color,
                 captures,
@@ -5266,7 +5266,7 @@ void main() {
                     return Morph(
                       key: const ValueKey('appearance-161733'),
                       targets: [morphTarget62],
-                      flightConfig: .custom(
+                      flight: .custom(
                         _TestFlightDelegate(
                           Colors.blue,
                           captures,
@@ -5280,7 +5280,7 @@ void main() {
                     child: Morph(
                       key: const ValueKey('appearance-162241'),
                       targets: [morphTarget62],
-                      flightConfig: .custom(
+                      flight: .custom(
                         _TestFlightDelegate(
                           value.color,
                           captures,
@@ -5344,7 +5344,7 @@ void main() {
                     key: value == 2 ? const ValueKey('new-appearance') : endpointKey,
                     targets: [morphTarget64],
 
-                    flightConfig: .custom(
+                    flight: .custom(
                       _TestFlightDelegate(
                         value == 2 ? Colors.blue : Colors.red,
                         captures,
@@ -5422,7 +5422,7 @@ void main() {
                 key: ValueKey('sampled-transform-$id'),
                 targets: [morphTarget65],
 
-                flightConfig: .custom(
+                flight: .custom(
                   _TestFlightDelegate(
                     color,
                     captures,
@@ -5510,7 +5510,7 @@ void main() {
           return Morph(
             key: ValueKey<Object>(ValueKey('$suffix-$phase')),
             targets: [morphTarget66.putIfAbsent('shared-$suffix', () => MorphTarget(tag: 'shared-$suffix'))],
-            flightConfig: .custom(
+            flight: .custom(
               _TestFlightDelegate(
                 color,
                 captures,
@@ -5565,7 +5565,7 @@ void main() {
               key: const ValueKey<Object>(ValueKey('throwing-capture-source')),
 
               targets: [morphTarget67],
-              flightConfig: .custom(
+              flight: .custom(
                 _ThrowingTestFlightDelegate(
                   Colors.red,
                   captures,
@@ -5581,7 +5581,7 @@ void main() {
               key: const ValueKey<Object>(ValueKey('throwing-capture-destination')),
 
               targets: [morphTarget67],
-              flightConfig: .custom(
+              flight: .custom(
                 _ThrowingTestFlightDelegate(
                   Colors.blue,
                   captures,
@@ -5624,7 +5624,7 @@ void main() {
             source: Morph(
               key: const ValueKey<Object>(ValueKey('throwing-capture-source')),
               targets: [sourceTarget],
-              flightConfig: .custom(
+              flight: .custom(
                 _ThrowingTestFlightDelegate(
                   Colors.red,
                   captures,
@@ -5639,7 +5639,7 @@ void main() {
             destination: Morph(
               key: const ValueKey<Object>(ValueKey('throwing-capture-destination')),
               targets: [sourceTarget],
-              flightConfig: .custom(
+              flight: .custom(
                 _ThrowingTestFlightDelegate(
                   Colors.blue,
                   captures,
@@ -5701,7 +5701,7 @@ void main() {
                     child: Morph(
                       key: ValueKey(destination),
                       targets: [target],
-                      flightConfig: .custom(
+                      flight: .custom(
                         _ThrowingTestFlightDelegate(
                           destination ? Colors.blue : Colors.red,
                           captures,
@@ -6287,7 +6287,7 @@ void main() {
               key: ValueKey(text),
               targets: [morphTarget83],
 
-              flightConfig: .custom(
+              flight: .custom(
                 _TestFlightDelegate(
                   color,
                   captures,
@@ -6549,7 +6549,7 @@ void main() {
                         alignment: Alignment.topLeft,
                         child: Morph(
                           targets: [target],
-                          flightConfig: .custom(
+                          flight: .custom(
                             _TestFlightDelegate(
                               Colors.red,
                               captures,
@@ -6564,7 +6564,7 @@ void main() {
                           alignment: Alignment.bottomRight,
                           child: Morph(
                             targets: [target],
-                            flightConfig: .custom(
+                            flight: .custom(
                               _TestFlightDelegate(
                                 Colors.blue,
                                 captures,
@@ -6648,7 +6648,7 @@ void main() {
                               onStart: () => events.add('a$builtOriginVersion-start'),
                               onEnd: () => events.add('a$builtOriginVersion-end'),
                               onReceived: () => events.add('a$builtOriginVersion-received'),
-                              flightConfig: .custom(
+                              flight: .custom(
                                 _TestFlightDelegate(
                                   Colors.red,
                                   captures,
@@ -6675,7 +6675,7 @@ void main() {
                               onStart: () => events.add('b-start'),
                               onEnd: () => events.add('b-end'),
                               onReceived: () => events.add('b-received'),
-                              flightConfig: .custom(
+                              flight: .custom(
                                 _TestFlightDelegate(
                                   Colors.blue,
                                   captures,
@@ -6764,7 +6764,7 @@ void main() {
 
                       targets: [morphTarget90],
 
-                      flightConfig: .custom(
+                      flight: .custom(
                         _TestFlightDelegate(
                           showDestination ? Colors.blue : Colors.red,
                           captures,
@@ -6832,7 +6832,7 @@ void main() {
                     child: Morph(
                       key: const ValueKey<Object>(ValueKey('watched-source')),
                       targets: [morphTarget91],
-                      flightConfig: .custom(
+                      flight: .custom(
                         _TestFlightDelegate(
                           Colors.red,
                           captures,
@@ -6857,7 +6857,7 @@ void main() {
                         key: const ValueKey<Object>(ValueKey('watched-destination')),
                         targets: [morphTarget91],
 
-                        flightConfig: .custom(
+                        flight: .custom(
                           _TestFlightDelegate(
                             Colors.blue,
                             captures,
@@ -6965,7 +6965,7 @@ void main() {
               source: Morph(
                 key: ValueKey('alternative-source-${selectedTarget.tag}'),
                 targets: targets,
-                flightConfig: .custom(
+                flight: .custom(
                   _TestFlightDelegate(
                     Colors.red,
                     captures,
@@ -6985,7 +6985,7 @@ void main() {
                     'alternative-destination-${selectedTarget.tag}',
                   ),
                   targets: targets,
-                  flightConfig: .custom(
+                  flight: .custom(
                     _TestFlightDelegate(
                       Colors.blue,
                       captures,
@@ -7098,7 +7098,7 @@ void main() {
                                     ),
 
                                     targets: [morphTarget94],
-                                    flightConfig: .custom(
+                                    flight: .custom(
                                       _TestFlightDelegate(
                                         destination ? Colors.yellow : Colors.green,
                                         captures,
@@ -7185,7 +7185,7 @@ void main() {
                     key: const ValueKey<Object>(ValueKey('unwatched-source')),
                     targets: [morphTarget95],
 
-                    flightConfig: .custom(
+                    flight: .custom(
                       _TestFlightDelegate(
                         Colors.red,
                         captures,
@@ -7209,7 +7209,7 @@ void main() {
                     key: const ValueKey<Object>(ValueKey('unwatched-destination')),
                     targets: [morphTarget95],
 
-                    flightConfig: .custom(
+                    flight: .custom(
                       _TestFlightDelegate(
                         Colors.blue,
                         captures,
@@ -7502,7 +7502,7 @@ void main() {
                         ),
                         targets: [morphTarget108],
 
-                        flightConfig: .custom(
+                        flight: .custom(
                           _TestFlightDelegate(
                             Colors.red,
                             childCaptures,
@@ -7579,7 +7579,7 @@ void main() {
                         ),
                         targets: [morphTarget110],
 
-                        flightConfig: .custom(
+                        flight: .custom(
                           _TestFlightDelegate(
                             Colors.red,
                             childCaptures,
@@ -7662,7 +7662,7 @@ void main() {
                         ),
                         targets: [morphTarget112],
 
-                        flightConfig: .custom(
+                        flight: .custom(
                           _TestFlightDelegate(
                             Colors.red,
                             childCaptures,

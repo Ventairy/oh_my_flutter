@@ -25,7 +25,7 @@ class NestedGeometryScene {
           rect: expanded ? const Rect.fromLTWH(0, 0, 400, 600) : const Rect.fromLTWH(30, 120, 240, 180),
           child: Morph(
             targets: [surface],
-            flightConfig: .custom(surfaceDelegate),
+            flight: .custom(surfaceDelegate),
             child: ColoredBox(
               color: const Color(0xFFE0E7FF),
               child: Padding(
@@ -34,7 +34,7 @@ class NestedGeometryScene {
                   alignment: Alignment.topLeft,
                   child: Morph(
                     targets: [header],
-                    flightConfig: .custom(headerDelegate),
+                    flight: .custom(headerDelegate),
                     child: SizedBox(
                       width: expanded ? 200 : 140,
                       height: expanded ? 60 : 40,

@@ -15,6 +15,7 @@ import 'package:oh_my_flutter_example/examples/morph_example.dart';
 import 'package:oh_my_flutter_example/examples/morph_local_example.dart';
 import 'package:oh_my_flutter_example/examples/motion_example.dart';
 import 'package:oh_my_flutter_example/examples/native_selectable_text_example.dart';
+import 'package:oh_my_flutter_example/examples/progressive_image_example.dart';
 import 'package:oh_my_flutter_example/examples/relative_time_example.dart';
 import 'package:oh_my_flutter_example/examples/route_settled_example.dart';
 import 'package:oh_my_flutter_example/examples/sequence_example.dart';
@@ -128,6 +129,10 @@ class _UtilityExampleState extends State<UtilityExample> {
                         Text('RouteSettled', style: _sectionStyle),
                         SizedBox(height: 12),
                         RouteSettledExample(),
+                        SizedBox(height: 32),
+                        Text('ProgressiveImage', style: _sectionStyle),
+                        SizedBox(height: 12),
+                        ProgressiveImageExample(),
                       ],
                     ),
                   ),

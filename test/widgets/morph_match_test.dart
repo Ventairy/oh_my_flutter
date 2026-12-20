@@ -13,7 +13,7 @@ void main() {
     child: Morph(
       targets: targets,
       onStart: onStart,
-      flightConfig: MorphFlightConfig.custom(MorphTargetsTestDelegate(onCapture: onCapture)),
+      flight: MorphFlightConfig.custom(MorphTargetsTestDelegate(onCapture: onCapture)),
       child: const SizedBox(width: 100, height: 100),
     ),
   );
@@ -90,7 +90,7 @@ void main() {
               if (policy == 'fallback') rejected,
               if (policy == 'missing') MorphTarget(tag: 'unmatched') else target,
             ],
-            flightConfig: const MorphFlightConfig.custom(MorphTargetsTestDelegate()),
+            flight: const MorphFlightConfig.custom(MorphTargetsTestDelegate()),
             child: MorphPaintProbe(onPaint: () => paints++, child: const SizedBox(width: 100, height: 100)),
           ),
         );
@@ -141,7 +141,7 @@ void main() {
       child: Morph(
         targets: [targetUnavailable],
         onStart: () => starts++,
-        flightConfig: const MorphFlightConfig.custom(MorphTargetsTestDelegate()),
+        flight: const MorphFlightConfig.custom(MorphTargetsTestDelegate()),
         child: MorphPaintProbe(onPaint: () => paints++, child: const SizedBox.shrink()),
       ),
     );

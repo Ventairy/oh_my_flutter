@@ -30,7 +30,7 @@ void main() {
         home: Center(
           child: Morph(
             targets: [target],
-            flightConfig: const MorphFlightConfig.custom(MorphTargetsTestDelegate()),
+            flight: const MorphFlightConfig.custom(MorphTargetsTestDelegate()),
             child: MorphPaintProbe(
               onPaint: () => destinationPaints++,
               child: const SizedBox(width: 100, height: 100),
@@ -49,7 +49,7 @@ void main() {
           child: Morph(
             targets: [target],
             onStart: () => flightsStarted++,
-            flightConfig: const MorphFlightConfig.custom(MorphTargetsTestDelegate()),
+            flight: const MorphFlightConfig.custom(MorphTargetsTestDelegate()),
             child: const SizedBox(width: 150, height: 150),
           ),
         ),
@@ -103,7 +103,7 @@ void main() {
                       alternative,
                     ],
                     onStart: () => flightsStarted++,
-                    flightConfig: const MorphFlightConfig.custom(MorphTargetsTestDelegate()),
+                    flight: const MorphFlightConfig.custom(MorphTargetsTestDelegate()),
                     child: const SizedBox(width: 100, height: 100),
                   ),
                 ),
@@ -118,7 +118,7 @@ void main() {
             targets: [
               alternative,
             ],
-            flightConfig: const MorphFlightConfig.custom(MorphTargetsTestDelegate()),
+            flight: const MorphFlightConfig.custom(MorphTargetsTestDelegate()),
             child: MorphPaintProbe(
               onPaint: () => destinationPaints++,
               child: const SizedBox(width: 150, height: 150),

@@ -742,7 +742,7 @@ void main() {
                     key: ValueKey(destination),
 
                     targets: [morphTarget8],
-                    flightConfig: const .auto(
+                    flight: const .auto(
                       childSwitchAt: 0.6,
                     ),
                     child: (destination
@@ -2346,7 +2346,7 @@ void main() {
           expect(
             () => Morph(
               targets: [morphTarget10],
-              flightConfig: .auto(
+              flight: .auto(
                 childSwitchAt: threshold,
               ),
               child: const Text('Text'),
@@ -2365,7 +2365,7 @@ void main() {
         expect(
           () => Morph(
             targets: [morphTarget11],
-            flightConfig: .auto(
+            flight: .auto(
               childSwitchAt: -0.1,
             ),
             child: const Text('Text'),
@@ -2383,7 +2383,7 @@ void main() {
         expect(
           () => Morph(
             targets: [morphTarget12],
-            flightConfig: .auto(
+            flight: .auto(
               childSwitchAt: 1.5,
             ),
             child: const Text('Text'),
@@ -2405,7 +2405,7 @@ void main() {
             home: Scaffold(
               body: Morph(
                 targets: [morphTarget13],
-                flightConfig: const .auto(
+                flight: const .auto(
                   childSwitchAt: 0.8,
                 ),
                 child: const Text('Custom threshold'),

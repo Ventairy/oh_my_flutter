@@ -34,7 +34,7 @@ class _MorphTransitionTestAppState extends State<_MorphTransitionTestApp> {
 
               targets: [_morphTarget1],
 
-              flightConfig: .auto(
+              flight: .auto(
                 childTransition: widget.transitionBuilder,
               ),
               child: Builder(
@@ -84,7 +84,7 @@ class _MorphTextSwitchTransitionTestAppState extends State<_MorphTextSwitchTrans
 
             targets: [_morphTarget2],
 
-            flightConfig: .auto(
+            flight: .auto(
               childTransition: (child, animation) {
                 return FadeTransition(
                   key: const ValueKey('text-switch-fade'),
@@ -164,7 +164,7 @@ void main() {
 
                 targets: [morphTarget3],
 
-                flightConfig: .auto(
+                flight: .auto(
                   childTransition: (child, animation) {
                     transitionBuilds += 1;
                     return FadeTransition(opacity: animation, child: child);

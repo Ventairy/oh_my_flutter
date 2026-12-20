@@ -95,20 +95,25 @@ class InteractiveSwipeDismiss extends StatefulWidget {
   /// changes apply to the next gesture.
   final void Function(Offset offset, double directionalFraction)? onPositionChanged;
 
-  /// Reports total finger movement that cannot translate the child.
+  /// Reports movement outside the dismissal direction so the caller can
+  /// provide feedback while the finger is down and settle it on release.
   ///
-  /// Offsets use logical pixels before [InteractiveSwipeDismissDragConfig.sensitivity], with negative x for left
-  /// and negative y for up. Both components may be nonzero. The callback runs
-  /// when the restricted offset changes and reports [Offset.zero] when the
-  /// finger returns to an allowed offset, or the gesture ends or cancels.
-  /// If the initial direction rules out dismissal, the entire drag offset is
+  /// The first report is a nonzero offset. Subsequent reports track changes
+  /// to the restricted movement, including [Offset.zero] when the finger
+  /// returns to the boundary. After any overdrag, release or cancellation
+  /// reports null once, before [onDismiss] runs. Gestures without overdrag
+  /// produce no reports.
+  ///
+  /// Offsets are total logical pixels before [InteractiveSwipeDismissDragConfig.sensitivity],
+  /// with negative x for left and negative y for up. Both axes can move.
+  /// If the initial direction rules out dismissal, the entire drag is
   /// reported, including subsequent movement toward the dismissal direction.
-  /// The callback is captured at gesture start; changes apply next gesture.
+  /// The callback is captured at gesture start. Changes apply next gesture.
   ///
-  /// This notification does not move the child. [InteractiveSwipeDismissDragConfig.freeDrag] bypasses it because
-  /// movement is unrestricted. Reduced motion still reports gesture offsets;
-  /// consumers own any visual response and its accessibility behavior.
-  final void Function(Offset offset)? onOverdrag;
+  /// This notification does not move the child. [InteractiveSwipeDismissDragConfig.freeDrag]
+  /// bypasses it because movement is unrestricted. Reduced motion still
+  /// reports offsets so callers can choose an accessible response.
+  final ValueChanged<Offset?>? onOverdrag;
 
   /// The direction that can dismiss [child].
   ///
@@ -160,7 +165,7 @@ class _InteractiveSwipeDismissState extends State<InteractiveSwipeDismiss> with 
   bool _surfaceWasBlockedByScroll = false;
   bool _resetScrollMovementAfterGesture = false;
   double? _childExtent;
-  Offset _overdragOffset = Offset.zero;
+  Offset? _overdragOffset;
   Duration? _pointerDownTimeStamp;
   Duration? _previousPointerTimeStamp;
   Offset? _pointerDownPosition;
@@ -168,7 +173,7 @@ class _InteractiveSwipeDismissState extends State<InteractiveSwipeDismiss> with 
   PointerDeviceKind? _pointerDeviceKind;
   InteractiveSwipeDismissDirection? _gestureDirection;
   InteractiveSwipeDismissDragConfig? _gestureDragConfig;
-  void Function(Offset)? _gestureOnOverdrag;
+  ValueChanged<Offset?>? _gestureOnOverdrag;
   void Function(Offset, double)? _gestureOnPositionChanged;
   double _pointerDx = 0;
   double _pointerDy = 0;
@@ -202,7 +207,7 @@ class _InteractiveSwipeDismissState extends State<InteractiveSwipeDismiss> with 
     return _gestureDragConfig ?? widget.dragConfig;
   }
 
-  void Function(Offset)? get _effectiveOnOverdrag =>
+  ValueChanged<Offset?>? get _effectiveOnOverdrag =>
       _gestureDragConfig != null ? _gestureOnOverdrag : widget.onOverdrag;
 
   bool get _hasOverdrag => !_effectiveDragConfig.freeDrag && _effectiveOnOverdrag != null;
@@ -317,8 +322,9 @@ class _InteractiveSwipeDismissState extends State<InteractiveSwipeDismiss> with 
     };
   }
 
-  void _reportOverdrag(Offset offset) {
-    if (!_hasOverdrag || offset == _overdragOffset) return;
+  void _reportOverdrag(Offset? offset) {
+    if (offset == _overdragOffset) return;
+    if (_overdragOffset == null && offset == Offset.zero) return;
     _overdragOffset = offset;
     _effectiveOnOverdrag!(offset);
   }
@@ -380,12 +386,15 @@ class _InteractiveSwipeDismissState extends State<InteractiveSwipeDismiss> with 
     return speed >= _minimumFlingVelocity && speed > crossSpeed;
   }
 
-  void _finishInteraction() {
+  void _finishInteraction({required bool cancelled}) {
+    _releasePointerOwnership();
+    _activePointer = null;
     if (!_isInteractionActive) {
       _resetGestureState();
       return;
     }
-    if (_initialDirectionAllowsDismissal != true) {
+    _reportOverdrag(null);
+    if (cancelled || _initialDirectionAllowsDismissal != true) {
       _cancelInteraction();
       return;
     }
@@ -409,7 +418,6 @@ class _InteractiveSwipeDismissState extends State<InteractiveSwipeDismiss> with 
 
   void _requestDismissal() {
     if (_isAwaitingDismissal) return;
-    _reportOverdrag(Offset.zero);
     _isAwaitingDismissal = true;
     _isInteractionActive = false;
     _releaseActiveScrollHolds();
@@ -446,7 +454,6 @@ class _InteractiveSwipeDismissState extends State<InteractiveSwipeDismiss> with 
   }
 
   void _cancelInteraction() {
-    _reportOverdrag(Offset.zero);
     _isInteractionActive = false;
     _releaseActiveScrollHolds();
     if (_isReducedMotion || _effectiveDragConfig.returnDuration == Duration.zero) {
@@ -483,11 +490,8 @@ class _InteractiveSwipeDismissState extends State<InteractiveSwipeDismiss> with 
   }
 
   void _resetGestureState({bool keepVisualState = false}) {
-    _reportOverdrag(Offset.zero);
     _gestureGeneration += 1;
     _scrollFreezeRevision += 1;
-    _releasePointerOwnership();
-    _activePointer = null;
     _pointerOwnedByHandle = false;
     _isInteractionActive = false;
     _isDirectionRejected = false;
@@ -647,13 +651,7 @@ class _InteractiveSwipeDismissState extends State<InteractiveSwipeDismiss> with 
 
   void _handleHandleGestureRejected(int pointer) {
     if (_activePointer != pointer || !_pointerOwnedByHandle) return;
-    _releasePointerOwnership();
-    _activePointer = null;
-    if (_isInteractionActive) {
-      _cancelInteraction();
-      return;
-    }
-    _resetGestureState();
+    _finishInteraction(cancelled: true);
   }
 
   void _handlePointerUp(
@@ -663,14 +661,8 @@ class _InteractiveSwipeDismissState extends State<InteractiveSwipeDismiss> with 
     if (_activePointer != event.pointer || _pointerOwnedByHandle != fromHandle) {
       return;
     }
-    _releasePointerOwnership();
-    if (!_isInteractionActive) {
-      _resetGestureState();
-      return;
-    }
     _velocityTracker?.addPosition(event.timeStamp, event.position);
-    _activePointer = null;
-    _finishInteraction();
+    _finishInteraction(cancelled: false);
   }
 
   void _handlePointerCancel(
@@ -680,13 +672,7 @@ class _InteractiveSwipeDismissState extends State<InteractiveSwipeDismiss> with 
     if (_activePointer != event.pointer || _pointerOwnedByHandle != fromHandle) {
       return;
     }
-    _releasePointerOwnership();
-    _activePointer = null;
-    if (_isInteractionActive) {
-      _cancelInteraction();
-      return;
-    }
-    _resetGestureState();
+    _finishInteraction(cancelled: true);
   }
 
   double _distanceFromDismissalEdge(ScrollMetrics metrics) {

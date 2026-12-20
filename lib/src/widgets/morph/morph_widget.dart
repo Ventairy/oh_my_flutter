@@ -13,7 +13,7 @@ part of 'morph.dart';
 ///
 /// Eligible Widgets receive specialized transitions automatically.
 /// Other combinations move between their endpoint geometry and switch content
-/// halfway through. Configure [flightConfig] to change child replacement or
+/// halfway through. Configure [flight] to change child replacement or
 /// supply a custom transition.
 ///
 /// Generic transitions preserve inherited themes and MediaQuery values. They
@@ -37,7 +37,7 @@ class Morph extends StatefulWidget {
   const new({
     required this.targets,
     required this.child,
-    this.flightConfig = const MorphFlightConfig.auto(),
+    this.flight = const MorphFlightConfig.auto(),
     this.onStart,
     this.onEnd,
     this.onReceived,
@@ -64,10 +64,11 @@ class Morph extends StatefulWidget {
   /// visual for the paired children. Configure that constructor to change when
   /// child content switches and how it disappears and appears.
   ///
-  /// Use [MorphFlightConfig.custom] for a custom visual. Matching
-  /// endpoints must both use automatic configuration or compatible custom
-  /// delegates. The departing endpoint's configuration controls the transition.
-  final MorphFlightConfig flightConfig;
+  /// Use [MorphFlightConfig.swap] to blend both complete widgets or
+  /// [MorphFlightConfig.custom] for a custom visual. Both endpoints must use
+  /// the same mode and compatible delegates. The departing endpoint chooses
+  /// the configuration for each new flight.
+  final MorphFlightConfig flight;
 
   /// Called on the source when its transition starts.
   final VoidCallback? onStart;
@@ -111,11 +112,12 @@ class _MorphState extends State<Morph> {
   }
 
   MorphFlightDelegate<Object?> _resolveFlightDelegate(Morph morph) {
-    return switch (morph.flightConfig) {
+    return switch (morph.flight) {
       _MorphAutoFlightConfiguration(:final childSwitchAt, :final childTransition) => _MorphAutomaticFlightDelegate(
         switchThreshold: childSwitchAt,
         switchTransition: childTransition,
       ),
+      _MorphSwapFlightConfiguration(:final effect) => _MorphSwapFlightDelegate(effect),
       _MorphCustomFlightConfiguration(:final delegate) => delegate,
     };
   }

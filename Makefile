@@ -372,3 +372,10 @@ test-device-settings:
 
 analyze-device-settings:
 	fvm dart analyze --fatal-infos lib/src/device/device_settings_resume.dart lib/src/device/device_camera lib/src/device/device_location test/device/device_settings_resume_test.dart test/device/device_camera test/device/device_location test/device/device_test.dart example/test/examples/device_camera_example_test.dart example/test/examples/device_location_example_test.dart
+
+.PHONY: test-progressive-image analyze-progressive-image
+test-progressive-image:
+	fvm flutter test --no-pub test/widgets/progressive_image_test.dart
+
+analyze-progressive-image:
+	fvm dart analyze --fatal-infos lib/src/widgets/progressive_image lib/oh_my_flutter.dart test/widgets/progressive_image_test.dart

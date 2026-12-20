@@ -88,7 +88,7 @@ class _WatchedGroupFlightHarnessState extends State<_WatchedGroupFlightHarness> 
         child: Morph(
           key: ValueKey<bool>(destination),
           targets: [_target],
-          flightConfig: .custom(
+          flight: .custom(
             _WatchedGroupFlightDelegate(
               link,
               capturedInsets.add,
