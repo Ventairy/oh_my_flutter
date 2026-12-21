@@ -1,4 +1,4 @@
-## Unreleased
+## 0.41.0
 
 - Show the best available preview with [`ProgressiveImage`](doc/widgets/progressive_image.md).
   Rank versions of a photo, reuse previews already in memory or loading, and
