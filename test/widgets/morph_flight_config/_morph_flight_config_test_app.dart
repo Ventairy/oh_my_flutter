@@ -34,7 +34,7 @@ class _MorphFlightConfigTestAppState extends State<_MorphFlightConfigTestApp> {
 
   final _morphObserver1 = MorphNavigatorObserver();
 
-  var _alignment = Alignment.topLeft;
+  Alignment _alignment = Alignment.topLeft;
   double _destinationSize = 80;
 
   void resizeDestination() => setState(() => _destinationSize = 120);
