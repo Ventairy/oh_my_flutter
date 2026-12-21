@@ -11,7 +11,7 @@ gen: generate-country-names generate-pigeons generate-country-bindings generate-
 
 gen-check: check-country-names check-pigeons check-country-bindings check-device-location-bindings
 
-generate-pigeons: generate-device-camera-pigeon generate-app-tracking-transparency-pigeon generate-test-flight-pigeon generate-device-accelerometer-pigeon generate-device-locale-pigeon generate-device-sim-pigeon generate-device-location-pigeon generate-device-display-pigeon generate-native-selectable-text-pigeon
+generate-pigeons: generate-device-camera-pigeon generate-sms-pigeon generate-app-tracking-transparency-pigeon generate-test-flight-pigeon generate-device-accelerometer-pigeon generate-device-locale-pigeon generate-device-sim-pigeon generate-device-location-pigeon generate-device-display-pigeon generate-native-selectable-text-pigeon
 
 generate-country-names:
 	fvm dart run tool/generate_country_names.dart
@@ -74,7 +74,7 @@ generate-device-sim-pigeon:
 check-device-sim-pigeon:
 	./tool/check_device_sim_pigeon.sh
 
-check-pigeons: check-device-camera-pigeon check-app-tracking-transparency-pigeon check-test-flight-pigeon check-device-accelerometer-pigeon check-device-locale-pigeon check-device-sim-pigeon check-device-location-pigeon check-device-display-pigeon check-native-selectable-text-pigeon
+check-pigeons: check-device-camera-pigeon check-sms-pigeon check-app-tracking-transparency-pigeon check-test-flight-pigeon check-device-accelerometer-pigeon check-device-locale-pigeon check-device-sim-pigeon check-device-location-pigeon check-device-display-pigeon check-native-selectable-text-pigeon
 
 check-native-selectable-text-pigeon:
 	./tool/check_native_selectable_text_pigeon.sh
@@ -190,6 +190,11 @@ validate-ios-native-code:
 	./tool/check_device_location_ios.sh
 	cd example && fvm flutter pub get --enforce-lockfile
 	cd example && fvm flutter build ios --simulator --target=lib/main.dart
+	$(MAKE) test-ios-plugin
+
+.PHONY: test-ios-plugin
+test-sms-ios: IOS_TEST_FILTER := -only-testing:oh_my_flutterTests/IOSSmsHandlerTests
+test-sms-ios test-ios-plugin:
 	cd example && \
 		device_line="$$(xcrun simctl list devices available | grep 'iPhone.*(Booted)' | head -n 1 || true)"; \
 		if test -z "$$device_line"; then \
@@ -204,7 +209,7 @@ validate-ios-native-code:
 		xcodebuild test \
 			-quiet \
 			-workspace ios/Runner.xcworkspace \
-			-scheme oh_my_flutterTests \
+			-scheme oh_my_flutterTests $(IOS_TEST_FILTER) \
 			-destination "platform=iOS Simulator,id=$$device_id" \
 			CODE_SIGNING_ALLOWED=NO \
 			FRAMEWORK_SEARCH_PATHS="$$flutter_framework_directory" \
@@ -379,3 +384,28 @@ test-progressive-image:
 
 analyze-progressive-image:
 	fvm dart analyze --fatal-infos lib/src/widgets/progressive_image lib/oh_my_flutter.dart test/widgets/progressive_image_test.dart
+
+.PHONY: generate-sms-pigeon check-sms-pigeon test-contact-utilities analyze-contact-utilities
+
+generate-sms-pigeon:
+	./tool/generate_sms_pigeon.sh
+
+check-sms-pigeon:
+	./tool/check_sms_pigeon.sh
+
+CONTACT_TESTS := test/phone_number_test.dart test/telegram_test.dart test/instagram_test.dart test/email_test.dart test/whatsapp_test.dart test/extensions/string_extension_test.dart
+
+test-contact-utilities:
+	fvm flutter test --no-pub $(CONTACT_TESTS)
+
+analyze-contact-utilities:
+	fvm dart analyze --fatal-infos lib/oh_my_flutter.dart lib/src/phone_number.dart lib/src/telegram.dart lib/src/instagram.dart lib/src/gen/sms pigeons/sms $(CONTACT_TESTS)
+
+.PHONY: test-sms-android test-sms-ios
+
+test-sms-android:
+	cd example/android && ./gradlew :oh_my_flutter:testDebugUnitTest --tests 'dev.ventairy.oh_my_flutter.SmsHandlerTest'
+
+.PHONY: test-sms-web
+test-sms-web:
+	fvm flutter test --no-pub --platform chrome test/phone_number_test.dart --plain-name PhoneNumber.message

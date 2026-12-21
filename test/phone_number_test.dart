@@ -1,7 +1,76 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_flutter/oh_my_flutter.dart';
+import 'package:oh_my_flutter/src/gen/sms/sms.g.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  group('PhoneNumber.message', () {
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const channel = BasicMessageChannel<Object?>(
+      'dev.flutter.pigeon.oh_my_flutter.SmsHostApi.openSms',
+      SmsHostApi.pigeonChannelCodec,
+    );
+    tearDown(() {
+      messenger.setMockDecodedMessageHandler(channel, null);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    for (final platform in TargetPlatform.values) {
+      group(platform.name, () {
+        setUp(() => debugDefaultTargetPlatformOverride = platform);
+        if (!kIsWeb && (platform == TargetPlatform.android || platform == TargetPlatform.iOS)) {
+          for (final message in [null, '', 'Olá & + %20\n👋']) {
+            test('when composing with "$message", it should pass the number and optional body', () async {
+              Object? arguments;
+              messenger.setMockDecodedMessageHandler(channel, (request) async {
+                arguments = request;
+                return [true];
+              });
+              await PhoneNumber.parse('+1 (202) 555-0123').message(body: message);
+              expect(arguments, ['+12025550123', if (message == '') null else message]);
+            });
+          }
+          for (final accepted in [true, false]) {
+            test('when the composer reports $accepted, it should return $accepted', () async {
+              messenger.setMockDecodedMessageHandler(channel, (_) async => [accepted]);
+              expect(await PhoneNumber.parse('+12025550123').message(), accepted);
+            });
+          }
+          test('when native composition throws, it should preserve the platform error', () {
+            messenger.setMockDecodedMessageHandler(channel, (_) async => ['error', 'Unavailable', null]);
+            expect(PhoneNumber.parse('+12025550123').message(), throwsA(isA<PlatformException>()));
+          });
+          return;
+        }
+
+        for (final entry in <String?, String>{
+          null: 'sms:+12025550123',
+          '': 'sms:+12025550123',
+          'Olá & + %20\n👋': 'sms:+12025550123?body=Ol%C3%A1%20%26%20%2B%20%2520%0A%F0%9F%91%8B',
+        }.entries) {
+          test('when composing with "${entry.key}", it should open the encoded SMS link', () async {
+            final links = <Uri>[];
+            final number = PhoneNumber.test(
+              '+1 (202) 555-0123',
+              launcher: (uri) async {
+                links.add(uri);
+                return true;
+              },
+            );
+            await number.message(body: entry.key);
+            expect(links.single.toString(), entry.value);
+          });
+        }
+        test('when no handler accepts the link, it should return false', () async {
+          final number = PhoneNumber.test('+12025550123', launcher: (_) async => false);
+          expect(await number.message(), isFalse);
+        });
+      });
+    }
+  });
+
   group('PhoneNumber', () {
     group('when parsing a phone number', () {
       test(

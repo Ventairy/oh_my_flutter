@@ -5,6 +5,7 @@ import UIKit
 public final class OhMyFlutterPlugin: NSObject, FlutterPlugin {
   private let disintegrationHandler: IOSMotionDisintegrationHandler
   private let binaryMessenger: FlutterBinaryMessenger
+  private let smsHandler: IOSSmsHandler
   private let deviceLocaleHandler = AppleDeviceLocaleHandler()
   private let deviceAccelerometerHandler = IOSDeviceAccelerometerHandler()
   private let deviceDisplayHandler: IOSDeviceDisplayHandler
@@ -13,10 +14,12 @@ public final class OhMyFlutterPlugin: NSObject, FlutterPlugin {
   private init(
     binaryMessenger: FlutterBinaryMessenger,
     textureRegistry: FlutterTextureRegistry,
+    smsHandler: IOSSmsHandler,
     deviceDisplayHandler: IOSDeviceDisplayHandler,
     nativeSelectableTextMenuHandler: IOSNativeSelectableTextMenuHandler
   ) {
     self.binaryMessenger = binaryMessenger
+    self.smsHandler = smsHandler
     disintegrationHandler = IOSMotionDisintegrationHandler(binaryMessenger: binaryMessenger, registry: textureRegistry)
     self.deviceDisplayHandler = deviceDisplayHandler
     self.nativeSelectableTextMenuHandler = nativeSelectableTextMenuHandler
@@ -36,9 +39,11 @@ public final class OhMyFlutterPlugin: NSObject, FlutterPlugin {
     let instance = OhMyFlutterPlugin(
       binaryMessenger: binaryMessenger,
       textureRegistry: registrar.textures(),
+      smsHandler: IOSSmsHandler(presenter: { [weak registrar] in registrar?.viewController }),
       deviceDisplayHandler: deviceDisplayHandler,
       nativeSelectableTextMenuHandler: handler
     )
+    SmsHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: instance.smsHandler)
     DeviceCameraHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: IOSDeviceCameraHandler())
     DeviceDisplayHostApiSetup.setUp(
       binaryMessenger: binaryMessenger,
@@ -72,6 +77,8 @@ public final class OhMyFlutterPlugin: NSObject, FlutterPlugin {
     DeviceAccelerometerHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)
     FlutterEventChannel(name: "dev.flutter.pigeon.oh_my_flutter.DeviceAccelerometerEventApi.deviceAccelerometerSamples", binaryMessenger: binaryMessenger, codec: deviceAccelerometerPigeonMethodCodec).setStreamHandler(nil)
     DeviceLocaleHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)
+    SmsHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)
+    smsHandler.dismissComposer()
     DeviceCameraHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)
     DeviceDisplayHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)
     NativeSelectableTextMenuHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)

@@ -1,5 +1,7 @@
 import 'package:dlibphonenumber/dlibphonenumber.dart' as parser;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:meta/meta.dart';
+import 'package:oh_my_flutter/src/gen/sms/sms.g.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Provides a consistent way to interact with a phone number.
@@ -59,8 +61,8 @@ class PhoneNumber {
 
   /// Creates a phone number with a controllable [launcher] for testing.
   ///
-  /// The [launcher] receives the canonical international `tel:` URI and
-  /// returns `true` when the operating system accepts the launch.
+  /// The [launcher] receives call links and SMS links on web and desktop.
+  /// Native SMS composition on Android and iOS uses the system composer.
   ///
   /// Throws a [FormatException] under the same conditions as
   /// [PhoneNumber.parse].
@@ -133,5 +135,28 @@ class PhoneNumber {
   /// connected.
   Future<bool> call() {
     return _launcher(Uri(scheme: 'tel', path: e164));
+  }
+
+  /// Opens an editable text message addressed to this number.
+  ///
+  /// Supply [body] to prefill the draft. The user chooses whether to send
+  /// it. Returns `true` when the composer opens or the system accepts the
+  /// request, even if the user later cancels. Returns `false` when unavailable.
+  ///
+  /// Web and desktop rely on the system SMS handler, which may ignore the text.
+  Future<bool> message({String? body}) {
+    final draft = body == '' ? null : body;
+
+    if (!kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android)) {
+      return SmsHostApi().openSms(e164, draft);
+    }
+
+    return _launcher(
+      Uri(
+        scheme: 'sms',
+        path: e164,
+        query: draft == null ? null : 'body=${Uri.encodeComponent(draft)}',
+      ),
+    );
   }
 }

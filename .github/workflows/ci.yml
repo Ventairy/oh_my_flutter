@@ -74,6 +74,7 @@ jobs:
               fvm dart run tool/generate_country_names.dart --check
               ./tool/check_device_accelerometer_pigeon.sh
               ./tool/check_device_camera_pigeon.sh
+              ./tool/check_sms_pigeon.sh
               ./tool/check_device_locale_pigeon.sh
               ./tool/check_app_tracking_transparency_pigeon.sh
               ./tool/check_test_flight_pigeon.sh

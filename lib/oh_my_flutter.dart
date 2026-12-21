@@ -47,9 +47,11 @@ export 'src/extensions/string_extension.dart' show StringExtension;
 export 'src/extensions/velocity_extension.dart' show VelocityExtension;
 export 'src/image_prefetcher/image_prefetcher.dart'
     show ImagePrefetcher, ImagePrefetcherRequest, ImagePrefetcherRequests;
+export 'src/instagram.dart' show Instagram;
 export 'src/is_test_flight.dart' show isTestFlight;
 export 'src/oklch/oklch.dart' show Oklch;
 export 'src/phone_number.dart' show PhoneNumber;
+export 'src/telegram.dart' show Telegram;
 export 'src/text_input_formatters/handle_text_input_formatter.dart' show HandleTextInputFormatter;
 export 'src/text_input_formatters/phone_number_text_input_formatter/phone_number_text_input_formatter.dart'
     show PhoneNumberTextInputFormatter, PhoneNumberTextInputFormatterResult;

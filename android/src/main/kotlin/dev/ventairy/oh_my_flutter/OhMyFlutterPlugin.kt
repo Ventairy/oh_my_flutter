@@ -6,6 +6,7 @@ import dev.ventairy.oh_my_flutter.device_accelerometer.DeviceAccelerometerPigeon
 import io.flutter.plugin.common.EventChannel
 
 import dev.ventairy.oh_my_flutter.device_camera.DeviceCameraHostApi
+import dev.ventairy.oh_my_flutter.sms.SmsHostApi
 import dev.ventairy.oh_my_flutter.device_display.DeviceDisplayHostApi
 import dev.ventairy.oh_my_flutter.device_sim.DeviceSimHostApi
 import dev.ventairy.oh_my_flutter.device_locale.DeviceLocaleHostApi
@@ -38,6 +39,7 @@ class OhMyFlutterPlugin :
         DeviceLocaleHostApi.setUp(binding.binaryMessenger, DeviceLocaleHandler(binding.applicationContext))
         deviceCameraHandler = DeviceCameraHandler(binding.applicationContext)
         DeviceCameraHostApi.setUp(binding.binaryMessenger, deviceCameraHandler)
+        SmsHostApi.setUp(binding.binaryMessenger, SmsHandler { activityBinding?.activity })
         val displayHandler = DeviceDisplayHandler()
         val locationHandler = DeviceLocationHandler(binding.applicationContext)
         deviceDisplayHandler = displayHandler
@@ -107,6 +109,7 @@ class OhMyFlutterPlugin :
         deviceCameraHandler?.detachActivity()
         deviceCameraHandler = null
         DeviceCameraHostApi.setUp(binding.binaryMessenger, null)
+        SmsHostApi.setUp(binding.binaryMessenger, null)
         deviceLocationHandler?.dispose()
         deviceLocationHandler = null
         DeviceSimHostApi.setUp(binding.binaryMessenger, null)

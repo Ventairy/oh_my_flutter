@@ -84,6 +84,27 @@ final launched = await phoneNumber.call();
 The returned Boolean says only whether the platform accepted the request. It
 does not guarantee that a call was connected.
 
+## Open a text message draft
+
+Call `message()` to start a message addressed to the number. Pass `body` to
+give the user a draft they can edit before sending.
+
+```dart
+final opened = await phoneNumber.message(body: 'I’m outside the main entrance.');
+if (!opened) {
+  // Offer another way to get in touch.
+}
+```
+
+On iOS the composer appears inside your app. On Android the messaging app
+opens. On web and desktop the system handles an SMS link. The receiving app or
+browser may ignore the draft or have no messaging service configured.
+
+A `true` result means the composer opened or the launch request was accepted.
+The user can still cancel. A `false` result means the request was declined or
+composition was unavailable. A platform error can also throw an exception.
+No message is sent automatically and no permission to send SMS is required.
+
 ## Handle invalid input
 
 `parse` throws a `FormatException` when the value does not begin with `+`, has

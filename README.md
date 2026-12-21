@@ -359,11 +359,17 @@ primary calling code for a phone input.
 such as open a draft to a support address with the user's question filled in,
 ready for them to review and send.
 
+### Instagram
+
+`Instagram` lets an app connect people with Instagram accounts by username.
+It can do things such as open a photographer's profile from a portfolio.
+
 ### Phone number
 
-`PhoneNumber` lets applications parse, validate, display, and call complete
-international phone numbers. It can do things such as check whether a form's
-number matches its country's current numbering plan before continuing. Use
+`PhoneNumber` helps apps work with international numbers. It can do things
+such as open a text message with the recipient and a pickup reminder filled
+in, ready for the user to edit and send. It also supports phone calls,
+validation and display formatting. Use
 `PhoneNumberTextInputFormatter` to keep editable text in the selected country's
 national format while returning its country and international value.
 
@@ -372,6 +378,12 @@ national format while returning its country and international value.
 `HandleTextInputFormatter` keeps account-handle entry free of `@` prefixes and
 whitespace. It can do things such as turn a pasted `@Some.Name` into
 `Some.Name` while preserving case and Unicode.
+
+### Telegram
+
+`Telegram` lets an app connect people with Telegram accounts by username.
+It can do things such as open a chat with a question about an event ready
+for the user to review.
 
 ### WhatsApp
 

@@ -1,3 +1,9 @@
+## Unreleased
+
+- Open editable text messages with `PhoneNumber.message`, start Telegram chats
+  with optional text using `Telegram.chat`, and open Instagram profiles with
+  `Instagram.openProfile`.
+
 ## 0.41.0
 
 - Show the best available preview with [`ProgressiveImage`](doc/widgets/progressive_image.md).
