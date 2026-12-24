@@ -313,6 +313,12 @@ Android and iOS.
 such as get the user SIM country using Android's default SIM.
 Country lookup returns null when unavailable, including on iOS, web, and desktop.
 
+#### Specifications
+
+`DeviceSpecs` helps apps adapt to the hardware they run on. It can do things
+such as tell a photo editor how much memory the system has so it can choose
+a suitable preview size. Each reading returns null when unavailable.
+
 #### Locale
 
 `DeviceLocale` lets applications use the device's regional preferences. It can do

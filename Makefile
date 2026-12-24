@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: generate-device-locale-pigeon check-device-locale-pigeon generate-device-sim-pigeon check-device-sim-pigeon setup gen gen-check generate-pigeons generate-device-location-pigeon generate-device-display-pigeon generate-native-selectable-text-pigeon generate-country-names check-country-names check-pigeons check-device-location-pigeon check-device-display-pigeon check-native-selectable-text-pigeon generate-device-location-bindings check-device-location-bindings check-binding-tools format check-format analyze test test-morph test-skeleton update-goldens test-with-coverage generate-api-docs check-example validate-android-native-code test-device-location-on-android-emulators validate-ios-native-code validate-macos-native-code validate-linux-native-code validate-windows-native-code validate-native-code dry-run-publish analyze-package check clean
+.PHONY: generate-device-locale-pigeon generate-device-specs-pigeon check-device-locale-pigeon check-device-specs-pigeon generate-device-sim-pigeon check-device-sim-pigeon setup gen gen-check generate-pigeons generate-device-location-pigeon generate-device-display-pigeon generate-native-selectable-text-pigeon generate-country-names check-country-names check-pigeons check-device-location-pigeon check-device-display-pigeon check-native-selectable-text-pigeon generate-device-location-bindings check-device-location-bindings check-binding-tools format check-format analyze test test-morph test-skeleton update-goldens test-with-coverage generate-api-docs check-example validate-android-native-code test-device-location-on-android-emulators validate-ios-native-code validate-macos-native-code validate-linux-native-code validate-windows-native-code validate-native-code dry-run-publish analyze-package check clean
 
 setup:
 	fvm install
@@ -11,7 +11,7 @@ gen: generate-country-names generate-pigeons generate-country-bindings generate-
 
 gen-check: check-country-names check-pigeons check-country-bindings check-device-location-bindings
 
-generate-pigeons: generate-device-camera-pigeon generate-sms-pigeon generate-app-tracking-transparency-pigeon generate-test-flight-pigeon generate-device-accelerometer-pigeon generate-device-locale-pigeon generate-device-sim-pigeon generate-device-location-pigeon generate-device-display-pigeon generate-native-selectable-text-pigeon
+generate-pigeons: generate-device-camera-pigeon generate-sms-pigeon generate-app-tracking-transparency-pigeon generate-test-flight-pigeon generate-device-accelerometer-pigeon generate-device-locale-pigeon generate-device-specs-pigeon generate-device-sim-pigeon generate-device-location-pigeon generate-device-display-pigeon generate-native-selectable-text-pigeon
 
 generate-country-names:
 	fvm dart run tool/generate_country_names.dart
@@ -74,7 +74,7 @@ generate-device-sim-pigeon:
 check-device-sim-pigeon:
 	./tool/check_device_sim_pigeon.sh
 
-check-pigeons: check-device-camera-pigeon check-sms-pigeon check-app-tracking-transparency-pigeon check-test-flight-pigeon check-device-accelerometer-pigeon check-device-locale-pigeon check-device-sim-pigeon check-device-location-pigeon check-device-display-pigeon check-native-selectable-text-pigeon
+check-pigeons: check-device-camera-pigeon check-sms-pigeon check-app-tracking-transparency-pigeon check-test-flight-pigeon check-device-accelerometer-pigeon check-device-locale-pigeon check-device-specs-pigeon check-device-sim-pigeon check-device-location-pigeon check-device-display-pigeon check-native-selectable-text-pigeon
 
 check-native-selectable-text-pigeon:
 	./tool/check_native_selectable_text_pigeon.sh
@@ -264,6 +264,19 @@ generate-device-locale-pigeon:
 
 check-device-locale-pigeon:
 	./tool/check_device_locale_pigeon.sh
+generate-device-specs-pigeon:
+	./tool/generate_device_specs_pigeon.sh
+
+check-device-specs-pigeon:
+	./tool/check_device_specs_pigeon.sh
+
+.PHONY: test-device-specs analyze-device-specs
+test-device-specs:
+	fvm flutter test --no-pub test/device/device_test.dart test/device/device_specs
+	fvm flutter test --no-pub --platform chrome --no-deprecated-js-interop test/device/device_specs/device_specs_web_test.dart
+
+analyze-device-specs:
+	fvm flutter analyze --no-pub --fatal-infos lib/oh_my_flutter.dart lib/src/device/device.dart lib/src/device/device_specs test/device/device_test.dart test/device/device_specs pigeons/device_specs
 
 .PHONY: test-morph-route-geometry analyze-morph
 

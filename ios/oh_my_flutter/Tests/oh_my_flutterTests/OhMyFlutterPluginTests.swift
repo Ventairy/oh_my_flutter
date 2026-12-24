@@ -33,6 +33,22 @@ final class OhMyFlutterPluginTests: XCTestCase {
     XCTAssertNil(registrar.binaryMessenger.messageHandlers[deviceLocaleChannel])
   }
 
+  private let deviceSpecsChannel = "dev.flutter.pigeon.oh_my_flutter.DeviceSpecsHostApi.getModel"
+
+  func testWhenThePluginRegistersItShouldConnectSpecsAccess() {
+    let registrar = IOSFlutterPluginRegistrarSpy()
+    OhMyFlutterPlugin.register(with: registrar)
+    XCTAssertNotNil(registrar.binaryMessenger.messageHandlers[deviceSpecsChannel])
+  }
+
+  func testWhenThePluginDetachesItShouldDisconnectSpecsAccess() {
+    let registrar = IOSFlutterPluginRegistrarSpy()
+    OhMyFlutterPlugin.register(with: registrar)
+    let plugin = registrar.publishedValue as! OhMyFlutterPlugin
+    plugin.detachFromEngine(for: registrar)
+    XCTAssertNil(registrar.binaryMessenger.messageHandlers[deviceSpecsChannel])
+  }
+
   private let deviceDisplayChannel =
     "dev.flutter.pigeon.oh_my_flutter.DeviceDisplayHostApi.getCornerRadii"
 

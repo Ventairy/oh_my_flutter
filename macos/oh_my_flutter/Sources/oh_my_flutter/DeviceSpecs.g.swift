@@ -1,0 +1,1 @@
+../../../../lib/src/gen/device_specs/apple/DeviceSpecs.g.swift

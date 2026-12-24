@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Read the device model, physical memory, logical processor count, and maximum
+  CPU frequency where available with [`DeviceSpecs`](doc/utilities/device_specs.md).
 - Open editable text messages with `PhoneNumber.message`, start Telegram chats
   with optional text using `Telegram.chat`, and open Instagram profiles with
   `Instagram.openProfile`.

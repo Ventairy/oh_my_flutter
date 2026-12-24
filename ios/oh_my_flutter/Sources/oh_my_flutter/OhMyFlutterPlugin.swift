@@ -7,6 +7,7 @@ public final class OhMyFlutterPlugin: NSObject, FlutterPlugin {
   private let binaryMessenger: FlutterBinaryMessenger
   private let smsHandler: IOSSmsHandler
   private let deviceLocaleHandler = AppleDeviceLocaleHandler()
+  private let deviceSpecsHandler = AppleDeviceSpecsHandler()
   private let deviceAccelerometerHandler = IOSDeviceAccelerometerHandler()
   private let deviceDisplayHandler: IOSDeviceDisplayHandler
   private let nativeSelectableTextMenuHandler: IOSNativeSelectableTextMenuHandler
@@ -56,6 +57,7 @@ public final class OhMyFlutterPlugin: NSObject, FlutterPlugin {
     AppTrackingTransparencyHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: IOSAppTrackingTransparencyHandler())
     TestFlightHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: IOSTestFlightHandler())
     DeviceLocaleHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: instance.deviceLocaleHandler)
+    DeviceSpecsHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: instance.deviceSpecsHandler)
     DeviceAccelerometerHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: instance.deviceAccelerometerHandler)
     DeviceAccelerometerSamplesStreamHandler.register(with: binaryMessenger, streamHandler: instance.deviceAccelerometerHandler)
     registrar.publish(instance)
@@ -77,6 +79,7 @@ public final class OhMyFlutterPlugin: NSObject, FlutterPlugin {
     DeviceAccelerometerHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)
     FlutterEventChannel(name: "dev.flutter.pigeon.oh_my_flutter.DeviceAccelerometerEventApi.deviceAccelerometerSamples", binaryMessenger: binaryMessenger, codec: deviceAccelerometerPigeonMethodCodec).setStreamHandler(nil)
     DeviceLocaleHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)
+    DeviceSpecsHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)
     SmsHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)
     smsHandler.dismissComposer()
     DeviceCameraHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)

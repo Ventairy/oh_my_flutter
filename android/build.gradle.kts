@@ -54,6 +54,7 @@ android {
             java.directories.add("src/main/kotlin")
             kotlin.directories.add("../lib/src/gen/device_sim/android")
             kotlin.directories.add("../lib/src/gen/device_locale/android")
+            kotlin.directories.add("../lib/src/gen/device_specs/android")
             kotlin.directories.add("../lib/src/gen/device_accelerometer/android")
             kotlin.directories.add("../lib/src/gen/device_camera/android")
             kotlin.directories.add("../lib/src/gen/sms/android")

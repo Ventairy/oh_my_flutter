@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_flutter/oh_my_flutter.dart';
 
+part '_fake_device_specs.dart';
 part '_fake_device_camera.dart';
 part '_fake_device_display.dart';
 part '_fake_device_location.dart';
@@ -11,6 +12,12 @@ part '_fake_device_accelerometer.dart';
 
 void main() {
   group('Device', () {
+    test('when created with defaults, it should provide device specifications', () {
+      expect(const Device().specs, isA<DeviceSpecs>());
+    });
+    test('when specifications are supplied, it should use them for model reads', () async {
+      expect(await const Device(specs: _FakeDeviceSpecs()).specs.model, 'example');
+    });
     test('when created with defaults, it should provide camera access', () {
       expect(const Device().camera, isA<DeviceCamera>());
     });

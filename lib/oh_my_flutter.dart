@@ -27,6 +27,7 @@ export 'src/device/device_location/device_location_address.dart' show DeviceLoca
 export 'src/device/device_location/device_location_coordinates.dart' show DeviceLocationCoordinates;
 export 'src/device/device_location/device_location_permission_status.dart' show DeviceLocationPermissionStatus;
 export 'src/device/device_sim/device_sim.dart' show DeviceSim;
+export 'src/device/device_specs/device_specs.dart' show DeviceSpecs;
 export 'src/dio_interceptors/offline_error_dio_interceptor.dart' show OfflineErrorDioInterceptor;
 export 'src/email.dart' show Email;
 export 'src/exceptions/debouncer_canceled_exception.dart' show DebouncerCanceledException;

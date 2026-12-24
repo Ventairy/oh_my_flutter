@@ -10,6 +10,7 @@ import dev.ventairy.oh_my_flutter.sms.SmsHostApi
 import dev.ventairy.oh_my_flutter.device_display.DeviceDisplayHostApi
 import dev.ventairy.oh_my_flutter.device_sim.DeviceSimHostApi
 import dev.ventairy.oh_my_flutter.device_locale.DeviceLocaleHostApi
+import dev.ventairy.oh_my_flutter.device_specs.DeviceSpecsHostApi
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -37,6 +38,7 @@ class OhMyFlutterPlugin :
         DeviceAccelerometerSamplesStreamHandler.register(binding.binaryMessenger, accelerometerHandler)
         DeviceSimHostApi.setUp(binding.binaryMessenger, DeviceSimHandler(binding.applicationContext))
         DeviceLocaleHostApi.setUp(binding.binaryMessenger, DeviceLocaleHandler(binding.applicationContext))
+        DeviceSpecsHostApi.setUp(binding.binaryMessenger, DeviceSpecsHandler(binding.applicationContext))
         deviceCameraHandler = DeviceCameraHandler(binding.applicationContext)
         DeviceCameraHostApi.setUp(binding.binaryMessenger, deviceCameraHandler)
         SmsHostApi.setUp(binding.binaryMessenger, SmsHandler { activityBinding?.activity })
@@ -114,6 +116,7 @@ class OhMyFlutterPlugin :
         deviceLocationHandler = null
         DeviceSimHostApi.setUp(binding.binaryMessenger, null)
         DeviceLocaleHostApi.setUp(binding.binaryMessenger, null)
+        DeviceSpecsHostApi.setUp(binding.binaryMessenger, null)
         DeviceDisplayHostApi.setUp(binding.binaryMessenger, null)
         AndroidDeviceLocationApi.setUp(binding.binaryMessenger, null)
         nativeSelectableTextMenuHandler?.dispose()

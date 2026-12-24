@@ -76,6 +76,7 @@ jobs:
               ./tool/check_device_camera_pigeon.sh
               ./tool/check_sms_pigeon.sh
               ./tool/check_device_locale_pigeon.sh
+              ./tool/check_device_specs_pigeon.sh
               ./tool/check_app_tracking_transparency_pigeon.sh
               ./tool/check_test_flight_pigeon.sh
               ./tool/check_device_sim_pigeon.sh
@@ -110,6 +111,7 @@ jobs:
                 --no-deprecated-js-interop \
                 test/country/country_names_browser_test.dart \
                 test/device/device_test.dart \
+                test/device/device_specs/device_specs_web_test.dart \
                 test/device/device_locale/device_locale_test.dart \
                 test/device/device_locale/device_locale_unsupported_test.dart \
                 test/device/device_sim/device_sim_test.dart \

@@ -4,6 +4,7 @@ import 'device_display/device_display.dart';
 import 'device_locale/device_locale.dart';
 import 'device_location/device_location.dart';
 import 'device_sim/device_sim.dart';
+import 'device_specs/device_specs.dart';
 
 /// Groups device utilities behind one injectable entry point.
 ///
@@ -29,6 +30,7 @@ final class Device {
     this.display = const DeviceDisplay(),
     this.sim = const DeviceSim(),
     this.locale = const DeviceLocale(),
+    this.specs = const DeviceSpecs(),
   });
 
   /// Provides foreground access to acceleration measured by the device.
@@ -48,4 +50,7 @@ final class Device {
 
   /// Provides access to device language and regional preferences.
   final DeviceLocale locale;
+
+  /// Reads the device’s hardware specifications.
+  final DeviceSpecs specs;
 }

@@ -4,6 +4,7 @@ import FlutterMacOS
 /// Registers package-owned macOS capabilities with a Flutter engine.
 public final class OhMyFlutterPlugin: NSObject, FlutterPlugin {
   private let deviceLocaleHandler = AppleDeviceLocaleHandler()
+  private let deviceSpecsHandler = AppleDeviceSpecsHandler()
   private let binaryMessenger: FlutterBinaryMessenger
   private let nativeSelectableTextMenuHandler: MacOSNativeSelectableTextMenuHandler
 
@@ -28,19 +29,23 @@ public final class OhMyFlutterPlugin: NSObject, FlutterPlugin {
       binaryMessenger: binaryMessenger,
       api: handler
     )
-    DeviceLocaleHostApiSetup.setUp(
-      binaryMessenger: binaryMessenger, api: instance.deviceLocaleHandler)
+    DeviceLocaleHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: instance.deviceLocaleHandler)
+    DeviceSpecsHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: instance.deviceSpecsHandler)
     registrar.publish(instance)
     registrar.addApplicationDelegate(instance)
   }
 
   public func handleWillTerminate(_: Notification) {
-    DeviceLocaleHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)
-    nativeSelectableTextMenuHandler.dispose()
+    detach()
   }
 
   deinit {
+    detach()
+  }
+
+  private func detach() {
     DeviceLocaleHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)
+    DeviceSpecsHostApiSetup.setUp(binaryMessenger: binaryMessenger, api: nil)
     nativeSelectableTextMenuHandler.dispose()
   }
 }
