@@ -99,6 +99,17 @@ test-shaders:
 test:
 	fvm flutter test
 
+ASYNC_SOURCES := lib/oh_my_flutter.dart lib/src/async lib/src/task lib/src/extensions/task_calls.dart
+ASYNC_TESTS := test/async test/task test/extensions/task_calls_test.dart \
+               test/exceptions/{debouncer,retry}_canceled_exception_test.dart
+
+.PHONY: test-async analyze-async
+test-async:
+	fvm flutter test --no-pub $(ASYNC_TESTS)
+
+analyze-async:
+	fvm dart analyze --fatal-infos $(ASYNC_SOURCES) $(ASYNC_TESTS)
+
 .PHONY: test-async-lead-builder analyze-async-lead-builder
 test-async-lead-builder:
 	fvm flutter test --no-pub test/widgets/async_lead_builder_test.dart

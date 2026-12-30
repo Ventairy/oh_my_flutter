@@ -7,8 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_flutter/oh_my_flutter.dart';
 
 import 'disintegrate_test_harness.dart';
-
-part 'large_particle_blur.dart';
+import 'large_particle_blur.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -212,7 +211,7 @@ abstract final class _LargeParticleScene {
   }
 
   static Future<void> mount(DisintegrateTestHarness harness, {Size size = const Size(320, 320)}) => harness.mount(
-    effect: const .custom(_LargeParticleBlur()),
+    effect: const .custom(LargeParticleBlur()),
     canvasSize: const Size(400, 500),
     child: ColoredBox(
       color: const Color(0x80603020),

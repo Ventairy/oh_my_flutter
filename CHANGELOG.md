@@ -1,5 +1,19 @@
-## Unreleased
+## 0.42.0
 
+- Recognize connection failures and transfer timeouts with
+  [`DioException.isTransportInterruption`](doc/networking/dio_exception_extension.md).
+- Rebuild content when an animation changes status with
+  [`AnimationStatusBuilder`](doc/widgets/animation_status_builder.md).
+- **Breaking** — Call [`AsyncQueue`](doc/utilities/async/async_queue.md) directly
+  with `queue(save)` instead of `queue.enqueue(save)`. Replace `Debouncer` with
+  [`AsyncDebouncer`](doc/utilities/async/async_debouncer.md) and use `cancel()` for
+  cleanup. Share active work with [`AsyncJoin`](doc/utilities/async/async_join.md),
+  retry failures with [`AsyncRetry`](doc/utilities/async/async_retry.md), or bind a
+  function once with [`RetryableTask`](doc/utilities/task/retryable_task.md),
+  [`DebouncedTask`](doc/utilities/task/debounced_task.md) or
+  [`InvalidatableTask`](doc/utilities/task/invalidatable_task.md).
+- Deliver background accelerometer failures through the sensor stream
+  without also reporting an unhandled asynchronous error.
 - Read the device model, physical memory, logical processor count, and maximum
   CPU frequency where available with [`DeviceSpecs`](doc/utilities/device_specs.md).
 - Open editable text messages with `PhoneNumber.message`, start Telegram chats

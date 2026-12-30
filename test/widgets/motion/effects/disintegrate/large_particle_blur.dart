@@ -1,6 +1,7 @@
-part of 'disintegrate_native_gaussian_test.dart';
+import 'package:flutter/widgets.dart';
+import 'package:oh_my_flutter/oh_my_flutter.dart';
 
-class _LargeParticleBlur extends MotionEffectDelegate {
+class LargeParticleBlur extends MotionEffectDelegate {
   const new();
 
   @override

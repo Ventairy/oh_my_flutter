@@ -210,14 +210,22 @@ void main() {
     );
 
     testWidgets(
-      'when the platform request fails, it should return null',
+      'when the platform request fails, it should return null and retry on the next call',
       (tester) async {
         configureView(tester);
         platform.error = Exception('unavailable');
 
-        final result = await readCornerRadii(tester);
+        final first = await readCornerRadii(tester);
+        platform
+          ..error = null
+          ..cornerRadii = const DeviceDisplayPlatformCornerRadii(
+            topLeft: 0,
+            topRight: 0,
+            bottomRight: 0,
+            bottomLeft: 0,
+          );
 
-        expect(result, isNull);
+        expect((first, await readCornerRadii(tester)), (null, BorderRadius.zero));
       },
     );
 
