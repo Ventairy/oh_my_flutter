@@ -38,7 +38,7 @@ dependencies:
   url_launcher: ^6.3.1
 
 dev_dependencies:
-  alchemist: ^0.14.0
+  alchemist: ">=0.14.0 <0.16.0"
   cupertino_ui: ^1.1.6
   flutter_test:
     sdk: flutter
