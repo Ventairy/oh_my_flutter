@@ -176,7 +176,18 @@ jobs:
         if: matrix.dependencies == 'downgrade' && matrix.shard == 0
         run: fvm flutter analyze --fatal-infos --no-pub
       - name: Run test shard
-        run: fvm flutter test --no-pub --total-shards=2 --shard-index=${{ matrix.shard }}
+        # Flutter's shard flags split cases within suites. Keep each file's
+        # setup and test order intact and compile it on only one runner.
+        shell: python
+        run: |
+          from pathlib import Path
+          import subprocess
+
+          files = sorted(path for path in Path('test').rglob('*_test.dart') if path.is_file())
+          shard = files[${{ matrix.shard }}::2]
+          if not shard:
+              raise SystemExit('Empty Flutter test shard')
+          subprocess.run(['fvm', 'flutter', 'test', '--no-pub', *shard], check=True)
 
   android-native:
     needs: changes
@@ -212,7 +223,7 @@ jobs:
           echo 'org.gradle.caching=true' >> "$gradle_home/gradle.properties"
       - run: fvm flutter pub get --enforce-lockfile
         working-directory: example
-      - run: fvm flutter build apk --release --no-pub
+      - run: fvm flutter build apk --release
         working-directory: example
       - run: ./gradlew :oh_my_flutter:testDebugUnitTest :oh_my_flutter:lintDebug
         working-directory: example/android
