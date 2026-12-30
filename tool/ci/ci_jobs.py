@@ -72,7 +72,7 @@ class CiJobs:
     @classmethod
     def failures(cls, needs, event):
         failures = []
-        for job in ('changes', 'quality', 'minimum-dependencies'):
+        for job in ('changes', 'quality', 'flutter-tests'):
             if needs.get(job, {}).get('result') != 'success':
                 failures.append(job)
         outputs = needs.get('changes', {}).get('outputs', {})

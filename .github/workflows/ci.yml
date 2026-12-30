@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [source, test, web-and-example, package]
+        check: [source, web-and-example, package]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -99,9 +99,6 @@ jobs:
                 fvm dart test
               )
               ;;
-            test)
-              fvm flutter test --no-pub
-              ;;
             web-and-example)
               fvm flutter precache --linux
               python3 -m unittest discover -s test/shaders -p '*_test.py'
@@ -130,7 +127,6 @@ jobs:
                 test/widgets/native_selectable_text_web_test.dart
               (
                 cd example
-                fvm flutter pub get --enforce-lockfile
                 fvm flutter analyze --fatal-infos --no-pub
                 fvm flutter test --no-pub
               )
@@ -146,10 +142,15 @@ jobs:
               ;;
           esac
 
-  minimum-dependencies:
-    name: Minimum dependencies
+  flutter-tests:
+    name: Flutter tests (${{ matrix.dependencies }}, shard ${{ matrix.shard }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        dependencies: [upgrade, downgrade]
+        shard: [0, 1]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -162,15 +163,20 @@ jobs:
       - name: Set up FVM
         run: ./tool/setup_ci_fvm.sh
         shell: bash
-      - name: Test minimum dependencies
+      - name: Resolve dependencies
+        env:
+          RESOLUTION: ${{ matrix.dependencies }}
         run: |
-          fvm flutter pub downgrade --no-example
+          fvm flutter pub "$RESOLUTION" --no-example
           (
             cd example
             fvm flutter pub get --enforce-lockfile
           )
-          fvm flutter analyze --fatal-infos --no-pub
-          fvm flutter test --no-pub
+      - name: Analyze minimum dependencies
+        if: matrix.dependencies == 'downgrade' && matrix.shard == 0
+        run: fvm flutter analyze --fatal-infos --no-pub
+      - name: Run test shard
+        run: fvm flutter test --no-pub --total-shards=2 --shard-index=${{ matrix.shard }}
 
   android-native:
     needs: changes
@@ -206,7 +212,7 @@ jobs:
           echo 'org.gradle.caching=true' >> "$gradle_home/gradle.properties"
       - run: fvm flutter pub get --enforce-lockfile
         working-directory: example
-      - run: fvm flutter build apk --release
+      - run: fvm flutter build apk --release --no-pub
         working-directory: example
       - run: ./gradlew :oh_my_flutter:testDebugUnitTest :oh_my_flutter:lintDebug
         working-directory: example/android
@@ -217,7 +223,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.ios-native == 'true'
     name: iOS (${{ matrix.check }})
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: ${{ matrix.check == 'integration' && 50 || 25 }}
     strategy:
       fail-fast: false
@@ -275,7 +281,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.macos-native == 'true'
     name: macOS native and platform tests
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -389,7 +395,7 @@ jobs:
     name: Apple and Windows binding generation
     needs: changes
     if: needs.changes.outputs.macos-generation == 'true'
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -415,7 +421,7 @@ jobs:
   required:
     name: Required
     if: always()
-    needs: [changes, quality, minimum-dependencies, android-native, ios-native, macos-native, linux-native, windows-native, macos-generation]
+    needs: [changes, quality, flutter-tests, android-native, ios-native, macos-native, linux-native, windows-native, macos-generation]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
