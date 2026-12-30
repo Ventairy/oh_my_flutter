@@ -234,7 +234,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.ios-native == 'true'
     name: iOS (${{ matrix.check }})
-    runs-on: macos-26
+    # Reserve scarce arm64 capacity for simulator and desktop work. A rerun
+    # can still validate the same commit if GitHub cannot assign an arm64 host.
+    runs-on: ${{ matrix.check == 'integration' && github.run_attempt == '1' && 'macos-26' || 'macos-26-intel' }}
     timeout-minutes: ${{ matrix.check == 'integration' && 50 || 25 }}
     strategy:
       fail-fast: false
@@ -292,7 +294,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.macos-native == 'true'
     name: macOS native and platform tests
-    runs-on: macos-26
+    runs-on: ${{ github.run_attempt == '1' && 'macos-26' || 'macos-26-intel' }}
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -406,7 +408,7 @@ jobs:
     name: Apple and Windows binding generation
     needs: changes
     if: needs.changes.outputs.macos-generation == 'true'
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
