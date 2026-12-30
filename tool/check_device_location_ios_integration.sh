@@ -24,6 +24,14 @@ if ! [[ "$device_id" =~ ^[0-9A-F-]{36}$ ]]; then
   exit 1
 fi
 
+# Keep simulator startup and background services off the runner during compilation.
+cd "$example_directory"
+if [[ "${GITHUB_ACTIONS:-}" != true ]]; then
+  fvm flutter clean
+fi
+"$timer" "iOS integration dependency resolution" fvm flutter pub get --enforce-lockfile
+"$timer" "iOS simulator application build" fvm flutter build ios --simulator --target=lib/main.dart --no-pub
+
 cleanup() {
   xcrun simctl location "$device_id" clear >/dev/null 2>&1 || true
   xcrun simctl privacy "$device_id" reset location "$bundle_identifier" >/dev/null 2>&1 || true
@@ -37,12 +45,6 @@ if test "$booted_by_script" = true; then
   "$timer" "Simulator boot request" xcrun simctl boot "$device_id"
 fi
 
-cd "$example_directory"
-if [[ "${GITHUB_ACTIONS:-}" != true ]]; then
-  fvm flutter clean
-fi
-"$timer" "iOS integration dependency resolution" fvm flutter pub get --enforce-lockfile
-"$timer" "iOS simulator application build" fvm flutter build ios --simulator --target=lib/main.dart --no-pub
 "$timer" "Simulator readiness" xcrun simctl bootstatus "$device_id" -b
 application_path='build/ios/iphonesimulator/Runner.app'
 purpose_string="$({
