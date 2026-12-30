@@ -13,7 +13,37 @@ concurrency:
 permissions: {}
 
 jobs:
+  preflight:
+    name: Verify release and look up full CI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      reuse: ${{ steps.ci.outputs.reuse }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify release ref
+        run: |
+          package_version="$(awk '$1 == "version:" { print $2 }' pubspec.yaml)"
+          test -n "$package_version"
+          test "$GITHUB_REF_NAME" = "v$package_version"
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - name: Check recent validation of the merged tree
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tool/ci/release_ci.py
+
   validate:
+    needs: preflight
+    if: needs.preflight.outputs.reuse != 'true'
     name: Validate release
     uses: ./.github/workflows/ci.yml
     permissions:
@@ -21,7 +51,11 @@ jobs:
 
   publish:
     name: Publish
-    needs: validate
+    needs: [preflight, validate]
+    if: >-
+      !cancelled() && needs.preflight.result == 'success' &&
+      (needs.validate.result == 'success' ||
+       (needs.preflight.outputs.reuse == 'true' && needs.validate.result == 'skipped'))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

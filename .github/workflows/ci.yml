@@ -439,7 +439,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Require every selected CI job
+      - name: "Require every selected CI job for PR #${{ github.event.pull_request.number }} at ${{ github.sha }}"
         env:
           CI_NEEDS: ${{ toJSON(needs) }}
         run: python3 tool/ci/ci_jobs.py required
