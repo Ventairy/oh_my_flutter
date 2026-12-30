@@ -95,6 +95,12 @@ to dismiss, navigate, or complete another gesture.
 See the [widget guides][widget-guides] for usage examples, available options,
 and constraints.
 
+### AnimationStatusBuilder
+
+Update part of a screen when an animation starts, reverses or finishes.
+For example, a panel can start accepting taps when it finishes sliding
+into view, without rebuilding the button on every frame.
+
 ### AsyncLeadBuilder
 
 `AsyncLeadBuilder` ignores repeated attempts to start an action while it runs.
@@ -271,6 +277,12 @@ internet access from other HTTP request failures produced by Dio. Callers can
 detect the resulting offline error and show an appropriate message or recovery
 action.
 
+### Interrupted Dio requests
+
+Use `DioException.isTransportInterruption` to recognize a connection failure
+or a timeout during a transfer. For example, a reading app can offer to reload
+an article if the connection drops halfway through the download.
+
 ## Utilities
 
 See the [utility guides][utility-guides] for usage examples, platform behavior,
@@ -335,21 +347,64 @@ on Linux and web.
 `isTestFlight` checks whether an iPhone or iPad app was installed through TestFlight.
 It can help you do things such as show a feedback button to beta testers.
 
-### AsyncQueue
+### Async
 
-Runs tasks one at a time in the order you submit them. It can do things such
-as finish saving a record before a later request deletes it.
+Use the [Async utilities][async-guides] when you want to choose what runs
+on each call. Keep one instance for operations that belong together.
+
+#### Queue
+
+`AsyncQueue` runs operations one at a time in the order you submit them.
+For example, an editor can finish saving a document before deleting it.
+
+#### Join
+
+`AsyncJoin` starts an operation if none is running. Otherwise, callers share
+the result of the operation in progress. For example, two screens can
+request the same document and receive it from one download.
+
+#### Retry
+
+`AsyncRetry` tries failed work again after a delay you choose. For example,
+a screen can retry an interrupted download and stop waiting when you leave.
+
+#### Debouncer
+
+`AsyncDebouncer` waits for a pause before running the last operation you
+submitted. For example, a settings screen can save a slider value once
+dragging stops.
+
+### Task
+
+Use the [Task utilities][task-guides] to give a function a rule for how it
+runs. Supply the function once, then call the task with its arguments.
+
+#### Retryable task
+
+`RetryableTask` repeats a failed call with the same arguments. For example,
+a profile lookup can try the same user ID again after a timeout.
+
+#### Debounced task
+
+`DebouncedTask` calls a function with the latest input after a pause.
+For example, a search field can request suggestions when you stop typing.
+
+#### Invalidatable task
+
+`InvalidatableTask` repeats an unfinished request if you mark its result
+as outdated. For example, deleting a contact during a lookup can trigger
+a fresh lookup before the list appears.
+
+#### Invalidation token
+
+`InvalidationToken` lets you mark several unfinished requests as outdated
+together. For example, deleting an item can refresh both a list and its
+total count.
 
 ### ImagePrefetcher
 
 Prepare images before they appear. For example, a gallery can keep the next
 photo ready to display and download later photos one at a time as you swipe.
-
-### Debouncer
-
-A debouncer waits for rapid repeated actions to stop before running work. For
-example, `Debouncer<T>` can wait until a user pauses typing before requesting
-search suggestions, ensuring the latest request supplies the pending result.
 
 ### Country
 
@@ -403,6 +458,7 @@ application framework. The application remains responsible for its state,
 navigation, translated text, visual design, and business rules.
 
 [api]: https://pub.dev/documentation/oh_my_flutter/latest/oh_my_flutter/
+[async-guides]: https://github.com/Ventairy/oh_my_flutter/tree/main/doc/utilities/async
 [ci]: https://github.com/Ventairy/oh_my_flutter/actions/workflows/ci.yml
 [ci-badge]: https://github.com/Ventairy/oh_my_flutter/actions/workflows/ci.yml/badge.svg
 [example]: https://github.com/Ventairy/oh_my_flutter/blob/main/example/lib/main.dart
@@ -413,5 +469,6 @@ navigation, translated text, visual design, and business rules.
 [networking-guides]: https://github.com/Ventairy/oh_my_flutter/tree/main/doc/networking
 [pub]: https://pub.dev/packages/oh_my_flutter
 [pub-badge]: https://img.shields.io/pub/v/oh_my_flutter.svg
+[task-guides]: https://github.com/Ventairy/oh_my_flutter/tree/main/doc/utilities/task
 [utility-guides]: https://github.com/Ventairy/oh_my_flutter/tree/main/doc/utilities
 [widget-guides]: https://github.com/Ventairy/oh_my_flutter/tree/main/doc/widgets

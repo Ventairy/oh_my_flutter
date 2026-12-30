@@ -6,7 +6,7 @@ final class _DeviceAccelerometerCoordinator with WidgetsBindingObserver {
   final DeviceAccelerometerHostApi _api;
   final Stream<DeviceAccelerometerPlatformSample> Function() _samples;
   final List<_DeviceAccelerometerListener> _listeners = [];
-  final _updates = AsyncQueue();
+  final _updateQueue = AsyncQueue();
   StreamSubscription<DeviceAccelerometerPlatformSample>? _source;
   WidgetsBinding? _binding;
   int? _interval;
@@ -29,9 +29,9 @@ final class _DeviceAccelerometerCoordinator with WidgetsBindingObserver {
     controller.onCancel = () {
       _listeners.remove(listener);
       if (_listeners.isEmpty) _removeObserver();
-      return _update();
+      return _updateQueue(_reconcile);
     };
-    unawaited(_update());
+    _scheduleUpdate();
   }, isBroadcast: true);
 
   void _removeObserver() {
@@ -45,10 +45,13 @@ final class _DeviceAccelerometerCoordinator with WidgetsBindingObserver {
     for (final listener in _listeners) {
       listener.nextTimestamp = null;
     }
-    unawaited(_update());
+    _scheduleUpdate();
   }
 
-  Future<void> _update() => _updates.enqueue(_reconcile);
+  void _scheduleUpdate() {
+    // The stream already delivers sensor failures to each listener.
+    unawaited(_updateQueue(_reconcile).onError<DeviceAccelerometerException>((_, _) {}));
+  }
 
   int? get _desiredInterval {
     if (!_foreground || _listeners.isEmpty) return null;
@@ -126,7 +129,7 @@ final class _DeviceAccelerometerCoordinator with WidgetsBindingObserver {
   void _recordFailure(int generation, Object error, StackTrace stack) {
     if (generation != _generation || _failure != null) return;
     _failure = (error, stack);
-    unawaited(_update());
+    _scheduleUpdate();
   }
 
   void _add(DeviceAccelerometerPlatformSample native) {

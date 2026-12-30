@@ -16,6 +16,7 @@ class DisintegrateTestHarness {
     this.readinessProbe = false,
     this.nativeGaussian = false,
     this.managedGaussianAvailable = true,
+    this.queryManagedGaussian,
     this.acknowledgeFullDensityGaussian = true,
   }) {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
@@ -24,7 +25,7 @@ class DisintegrateTestHarness {
         case 'prepareRenderer':
           return nativeReady;
         case 'supportsManagedGaussian':
-          return managedGaussianAvailable;
+          return queryManagedGaussian?.call() ?? managedGaussianAvailable;
         case 'prepare':
           if (!native) throw PlatformException(code: 'unavailable');
           final arguments = call.arguments as Map<Object?, Object?>;
@@ -74,6 +75,7 @@ class DisintegrateTestHarness {
   final bool readinessProbe;
   final bool nativeGaussian;
   final bool managedGaussianAvailable;
+  final Future<bool?> Function()? queryManagedGaussian;
   final bool acknowledgeFullDensityGaussian;
   final calls = <MethodCall>[];
   final motionController = MotionController();

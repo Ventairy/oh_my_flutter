@@ -6,7 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../async_queue.dart';
+import '../../async/async_queue/async_queue.dart';
 import 'pigeon/native_selectable_text.g.dart';
 
 part '_native_selectable_text_menu_bridge.dart';

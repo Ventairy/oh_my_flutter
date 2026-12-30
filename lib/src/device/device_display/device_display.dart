@@ -1,14 +1,15 @@
-import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../async/async_join/async_join.dart';
 import '../../extensions/double_extension.dart';
 import 'device_display_platform.dart';
 import 'device_display_platform_corner_radii.dart';
 
 part 'device_display_metrics_epoch.dart';
+part 'device_display_types.dart';
 
 /// Provides information about and interaction with the device display.
 ///
@@ -22,8 +23,8 @@ interface class DeviceDisplay {
   const new();
 
   static const _maximumRequestCacheEntries = 8;
-  static final Map<Object, Future<DeviceDisplayPlatformCornerRadii?>> _pendingRequests = {};
-  static final Map<Object, DeviceDisplayPlatformCornerRadii> _completedRequests = {};
+  static final AsyncJoinFamily<_CornerRadiiRequest, BorderRadius?> _cornerRadiiJoins = AsyncJoin.family();
+  static final _cachedRadii = <_CornerRadiiRequest, BorderRadius>{};
 
   /// Returns the current display corner radii in logical pixels.
   ///
@@ -36,10 +37,35 @@ interface class DeviceDisplay {
     final exact = MediaQuery.maybeDisplayCornerRadiiOf(context) ?? _exactCornerRadiiFromView(view);
     if (exact != null) return Future<BorderRadius?>.syncValue(exact);
 
-    final snapshot = _captureSnapshot(view);
-    if (snapshot == null) return Future<BorderRadius?>.value();
+    final platform = defaultTargetPlatform;
+    if (view == null || !_supportsPlatformCornerRadii(platform)) return Future.value();
 
-    return _platformCornerRadii(snapshot);
+    final displaySize = view.display.size;
+    final viewSize = view.physicalSize;
+    final pixelRatio = view.devicePixelRatio;
+    if (!pixelRatio.isPositiveFinite ||
+        !displaySize.width.isPositiveFinite ||
+        !displaySize.height.isPositiveFinite ||
+        !viewSize.width.isPositiveFinite ||
+        !viewSize.height.isPositiveFinite) {
+      return Future.value();
+    }
+
+    final host = DeviceDisplayPlatform.instance;
+    final request = (
+      implementation: ObjectKey(host),
+      platform: platform,
+      displayId: view.display.id,
+      viewId: view.viewId,
+      metricsEpoch: _DeviceDisplayMetricsEpoch.current,
+      displaySize: displaySize,
+      viewSize: viewSize,
+      pixelRatio: pixelRatio,
+      hasSinglePlatformView: view.platformDispatcher.views.length == 1,
+    );
+    final cached = _cachedRadii[request];
+    if (cached != null) return Future<BorderRadius?>.syncValue(cached);
+    return _cornerRadiiJoins[request](() => _loadCornerRadii(host, request));
   }
 
   static BorderRadius? _exactCornerRadiiFromView(ui.FlutterView? view) {
@@ -57,163 +83,35 @@ interface class DeviceDisplay {
     );
   }
 
-  static ({
-    TargetPlatform platform,
-    Size displayPhysicalSize,
-    Size viewPhysicalSize,
-    double devicePixelRatio,
-    int displayId,
-    int viewId,
-    int metricsEpoch,
-    bool hasSinglePlatformView,
-  })?
-  _captureSnapshot(ui.FlutterView? view) {
-    final platform = defaultTargetPlatform;
-    if (view == null || !_supportsPlatformCornerRadii(platform)) return null;
+  static bool _supportsPlatformCornerRadii(TargetPlatform platform) =>
+      !kIsWeb && (platform == TargetPlatform.android || platform == TargetPlatform.iOS);
 
-    final devicePixelRatio = view.devicePixelRatio;
-    final displayPhysicalSize = view.display.size;
-    final viewPhysicalSize = view.physicalSize;
-    if (!devicePixelRatio.isPositiveFinite ||
-        !displayPhysicalSize.width.isPositiveFinite ||
-        !displayPhysicalSize.height.isPositiveFinite ||
-        !viewPhysicalSize.width.isPositiveFinite ||
-        !viewPhysicalSize.height.isPositiveFinite) {
-      return null;
-    }
-
-    return (
-      platform: platform,
-      displayPhysicalSize: displayPhysicalSize,
-      viewPhysicalSize: viewPhysicalSize,
-      devicePixelRatio: devicePixelRatio,
-      displayId: view.display.id,
-      viewId: view.viewId,
-      metricsEpoch: _DeviceDisplayMetricsEpoch.current,
-      hasSinglePlatformView: view.platformDispatcher.views.length == 1,
-    );
-  }
-
-  static bool _supportsPlatformCornerRadii(TargetPlatform platform) {
-    if (kIsWeb) return false;
-
-    return platform == TargetPlatform.android || platform == TargetPlatform.iOS;
-  }
-
-  static Future<BorderRadius?> _platformCornerRadii(
-    ({
-      TargetPlatform platform,
-      Size displayPhysicalSize,
-      Size viewPhysicalSize,
-      double devicePixelRatio,
-      int displayId,
-      int viewId,
-      int metricsEpoch,
-      bool hasSinglePlatformView,
-    })
-    snapshot,
-  ) async {
-    final platformImplementation = DeviceDisplayPlatform.instance;
-    final key = (
-      implementation: platformImplementation,
-      platform: snapshot.platform,
-      displayId: snapshot.displayId,
-      viewId: snapshot.viewId,
-      metricsEpoch: snapshot.metricsEpoch,
-      displayPhysicalSize: snapshot.displayPhysicalSize,
-      viewPhysicalSize: snapshot.viewPhysicalSize,
-      devicePixelRatio: snapshot.devicePixelRatio,
-      hasSinglePlatformView: snapshot.hasSinglePlatformView,
-    );
-    final completed = _completedRequests[key];
-    if (completed != null) {
-      return _logicalCornerRadii(
-        completed,
-        displayPhysicalSize: snapshot.displayPhysicalSize,
-        devicePixelRatio: snapshot.devicePixelRatio,
-      );
-    }
-
-    final pending = _pendingRequests[key];
-    final physicalRadii =
-        pending ??
-        _startPlatformRequest(
-          key,
-          platformImplementation: platformImplementation,
-          displayPhysicalSize: snapshot.displayPhysicalSize,
-          viewPhysicalSize: snapshot.viewPhysicalSize,
-          hasSinglePlatformView: snapshot.hasSinglePlatformView,
-        );
-    return _logicalCornerRadii(
-      await physicalRadii,
-      displayPhysicalSize: snapshot.displayPhysicalSize,
-      devicePixelRatio: snapshot.devicePixelRatio,
-    );
-  }
-
-  static Future<DeviceDisplayPlatformCornerRadii?> _startPlatformRequest(
-    Object key, {
-    required DeviceDisplayPlatform platformImplementation,
-    required Size displayPhysicalSize,
-    required Size viewPhysicalSize,
-    required bool hasSinglePlatformView,
-  }) {
-    final request = _performAndCachePlatformRequest(
-      key,
-      platformImplementation: platformImplementation,
-      displayPhysicalSize: displayPhysicalSize,
-      viewPhysicalSize: viewPhysicalSize,
-      hasSinglePlatformView: hasSinglePlatformView,
-    );
-    _pendingRequests[key] = request;
-    return request;
-  }
-
-  static Future<DeviceDisplayPlatformCornerRadii?> _performAndCachePlatformRequest(
-    Object key, {
-    required DeviceDisplayPlatform platformImplementation,
-    required Size displayPhysicalSize,
-    required Size viewPhysicalSize,
-    required bool hasSinglePlatformView,
-  }) async {
+  static Future<BorderRadius?> _loadCornerRadii(DeviceDisplayPlatform host, _CornerRadiiRequest request) async {
+    final DeviceDisplayPlatformCornerRadii? physical;
     try {
-      final radii = await platformImplementation.getCornerRadii(
-        displayWidth: displayPhysicalSize.width,
-        displayHeight: displayPhysicalSize.height,
-        viewWidth: viewPhysicalSize.width,
-        viewHeight: viewPhysicalSize.height,
-        hasSinglePlatformView: hasSinglePlatformView,
+      physical = await host.getCornerRadii(
+        displayWidth: request.displaySize.width,
+        displayHeight: request.displaySize.height,
+        viewWidth: request.viewSize.width,
+        viewHeight: request.viewSize.height,
+        hasSinglePlatformView: request.hasSinglePlatformView,
       );
-      if (radii == null || !_isValidPlatformRadii(radii, displayPhysicalSize)) {
-        return null;
-      }
-      if (_completedRequests.length >= _maximumRequestCacheEntries) {
-        _completedRequests.remove(_completedRequests.keys.first);
-      }
-      _completedRequests[key] = radii;
-      return radii;
     } on Object {
       return null;
-    } finally {
-      unawaited(_pendingRequests.remove(key));
     }
-  }
+    if (physical == null || !_isValidPlatformRadii(physical, request.displaySize)) return null;
 
-  static BorderRadius? _logicalCornerRadii(
-    DeviceDisplayPlatformCornerRadii? radii, {
-    required Size displayPhysicalSize,
-    required double devicePixelRatio,
-  }) {
-    if (radii == null || !_isValidPlatformRadii(radii, displayPhysicalSize)) {
-      return null;
-    }
-
-    return BorderRadius.only(
-      topLeft: Radius.circular(radii.topLeft / devicePixelRatio),
-      topRight: Radius.circular(radii.topRight / devicePixelRatio),
-      bottomRight: Radius.circular(radii.bottomRight / devicePixelRatio),
-      bottomLeft: Radius.circular(radii.bottomLeft / devicePixelRatio),
+    final logical = BorderRadius.only(
+      topLeft: Radius.circular(physical.topLeft / request.pixelRatio),
+      topRight: Radius.circular(physical.topRight / request.pixelRatio),
+      bottomRight: Radius.circular(physical.bottomRight / request.pixelRatio),
+      bottomLeft: Radius.circular(physical.bottomLeft / request.pixelRatio),
     );
+    if (_cachedRadii.length >= _maximumRequestCacheEntries) {
+      _cachedRadii.remove(_cachedRadii.keys.first);
+    }
+    _cachedRadii[request] = logical;
+    return logical;
   }
 
   static bool _isValidPlatformRadii(

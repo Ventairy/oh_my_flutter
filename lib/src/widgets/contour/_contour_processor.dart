@@ -352,7 +352,7 @@ class _ContourProcessor {
 
   static void _enqueueWeb(_ContourWebWork work) {
     _webWork[work.id] = work;
-    unawaited(_webQueue.enqueue(() => _runWeb(work)));
+    unawaited(_webQueue(() => _runWeb(work)));
   }
 
   static Future<void> _runWeb(_ContourWebWork work) async {

@@ -36,7 +36,7 @@ class _MotionDisintegrationFrame {
 
   static const channel = MethodChannel('dev.ventairy.oh_my_flutter.motion');
   static bool? _managedGaussianSupported;
-  static Future<bool?>? _managedGaussianQuery;
+  static final _managedGaussianJoin = AsyncJoin<bool?>();
 
   static Future<bool?> _queryManagedGaussianSupport() async {
     try {
@@ -45,8 +45,6 @@ class _MotionDisintegrationFrame {
       return supported;
     } on Exception {
       return null;
-    } finally {
-      _managedGaussianQuery = null;
     }
   }
 
@@ -260,8 +258,7 @@ class _MotionDisintegrationFrame {
     Map<String, Object?>? result;
     try {
       if (skiaGaussian) {
-        final supportsManaged =
-            _managedGaussianSupported ?? await (_managedGaussianQuery ??= _queryManagedGaussianSupport());
+        final supportsManaged = _managedGaussianSupported ?? await _managedGaussianJoin(_queryManagedGaussianSupport);
         // Null is an unanswered query. Only an explicit result can select a queue.
         if (_disposed || supportsManaged == null) return false;
         viewport = viewport.forAndroidQueue(managed: supportsManaged, devicePixelRatio: _devicePixelRatio);

@@ -11,9 +11,11 @@ export 'package:image_picker/image_picker.dart' show XFile;
 
 export 'src/app_tracking_transparency/app_tracking_transparency.dart' show AppTrackingTransparency;
 export 'src/app_tracking_transparency/app_tracking_transparency_status.dart' show AppTrackingTransparencyStatus;
-export 'src/async_queue.dart' show AsyncQueue;
+export 'src/async/async_debouncer/async_debouncer.dart' show AsyncDebouncer;
+export 'src/async/async_join/async_join.dart' show AsyncJoin, AsyncJoinFamily;
+export 'src/async/async_queue/async_queue.dart' show AsyncQueue, AsyncQueueFamily;
+export 'src/async/async_retry/async_retry.dart' show AsyncRetry, AsyncRetryFamily;
 export 'src/country/country.dart' show Country;
-export 'src/debouncer.dart' show Debouncer;
 export 'src/device/device.dart' show Device;
 export 'src/device/device_accelerometer/device_accelerometer.dart' show DeviceAccelerometer;
 export 'src/device/device_accelerometer/device_accelerometer_sample.dart' show DeviceAccelerometerSample;
@@ -38,8 +40,10 @@ export 'src/exceptions/device_camera_exception_reason.dart' show DeviceCameraExc
 export 'src/exceptions/device_location_exception.dart' show DeviceLocationException;
 export 'src/exceptions/device_location_exception_reason.dart' show DeviceLocationExceptionReason;
 export 'src/exceptions/offline_connection_dio_exception.dart' show OfflineConnectionDioException;
+export 'src/exceptions/retry_canceled_exception.dart' show RetryCanceledException;
 export 'src/extensions/color_extension.dart' show ColorExtension;
 export 'src/extensions/date_time_extension/date_time_extension.dart' show DateTimeExtension, TimeAgoFallback;
+export 'src/extensions/dio_exception_extension/dio_exception_extension.dart' show DioExceptionExtension;
 export 'src/extensions/double_extension.dart' show DoubleExtension;
 export 'src/extensions/duration_extension.dart' show DurationExtension;
 export 'src/extensions/object_extension.dart' show ObjectExtension;
@@ -52,11 +56,29 @@ export 'src/instagram.dart' show Instagram;
 export 'src/is_test_flight.dart' show isTestFlight;
 export 'src/oklch/oklch.dart' show Oklch;
 export 'src/phone_number.dart' show PhoneNumber;
+export 'src/task/task.dart'
+    show
+        DebouncedTask,
+        InvalidatableTask,
+        InvalidationToken,
+        RetryableTask,
+        TaskCall0,
+        TaskCall1,
+        TaskCall10,
+        TaskCall2,
+        TaskCall3,
+        TaskCall4,
+        TaskCall5,
+        TaskCall6,
+        TaskCall7,
+        TaskCall8,
+        TaskCall9;
 export 'src/telegram.dart' show Telegram;
 export 'src/text_input_formatters/handle_text_input_formatter.dart' show HandleTextInputFormatter;
 export 'src/text_input_formatters/phone_number_text_input_formatter/phone_number_text_input_formatter.dart'
     show PhoneNumberTextInputFormatter, PhoneNumberTextInputFormatterResult;
 export 'src/whatsapp.dart' show Whatsapp;
+export 'src/widgets/animation_status_builder/animation_status_builder.dart' show AnimationStatusBuilder;
 export 'src/widgets/async_lead_builder/async_lead_builder.dart' show AsyncLeadBuilder;
 export 'src/widgets/contour/contour.dart' show Contour, ContourController;
 export 'src/widgets/controlled_visibility/controlled_visibility.dart' show ControlledVisibility, VisibilityController;

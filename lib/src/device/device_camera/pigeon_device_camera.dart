@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../async/async_join/async_join.dart';
 import '../../exceptions/device_camera_exception.dart';
 import '../../exceptions/device_camera_exception_reason.dart';
 import '../../gen/device_camera/device_camera.g.dart';
@@ -20,49 +21,46 @@ final class PigeonDeviceCameraPlatform extends DeviceCameraPlatform {
 
   final DeviceCameraHostApi _api;
   final ImagePicker _picker;
-  Future<DeviceCameraPermissionStatus>? _permission;
-  Future<XFile?>? _capture;
+  final _permissionJoin = AsyncJoin<DeviceCameraPermissionStatus>();
+  final _captureJoin = AsyncJoin<XFile?>();
 
   @override
   Future<DeviceCameraPermissionStatus> checkPermission() => _run(() async => _status(await _api.checkPermission()));
 
   @override
-  Future<DeviceCameraPermissionStatus> requestPermission() {
-    return _permission ??=
-        _run(() async {
-          final current = await _api.checkPermission();
-          return switch (current) {
-            DeviceCameraPlatformPermission.notDetermined ||
-            DeviceCameraPlatformPermission.denied => _status(await _api.requestPermission()),
-            _ => _status(current),
-          };
-        }).whenComplete(() {
-          _permission = null;
-        });
-  }
+  Future<DeviceCameraPermissionStatus> requestPermission() => _permissionJoin(_requestPermission);
 
   @override
-  Future<XFile?> takePicture({required DeviceCameraFacing facing}) {
-    return _capture ??=
-        _run(() async {
-          if (!await _api.isAvailable(facing.isFront)) {
-            throw const DeviceCameraException(DeviceCameraExceptionReason.cameraUnavailable);
-          }
-          return await _picker.pickImage(
-            source: ImageSource.camera,
-            preferredCameraDevice: switch (facing) {
-              DeviceCameraFacing.front => CameraDevice.front,
-              DeviceCameraFacing.back => CameraDevice.rear,
-            },
-            requestFullMetadata: false,
-          );
-        }).whenComplete(() {
-          _capture = null;
-        });
-  }
+  Future<XFile?> takePicture({required DeviceCameraFacing facing}) => _captureJoin(() => _takePicture(facing));
 
   @override
   Future<bool> openCameraSettings() => _run(_api.openCameraSettings);
+
+  Future<DeviceCameraPermissionStatus> _requestPermission() => _run(() async {
+    final current = await _api.checkPermission();
+    return switch (current) {
+      DeviceCameraPlatformPermission.notDetermined ||
+      DeviceCameraPlatformPermission.denied => _status(await _api.requestPermission()),
+      DeviceCameraPlatformPermission.deniedForever ||
+      DeviceCameraPlatformPermission.restricted ||
+      DeviceCameraPlatformPermission.granted ||
+      DeviceCameraPlatformPermission.notRequired => _status(current),
+    };
+  });
+
+  Future<XFile?> _takePicture(DeviceCameraFacing facing) => _run(() async {
+    if (!await _api.isAvailable(facing.isFront)) {
+      throw const DeviceCameraException(DeviceCameraExceptionReason.cameraUnavailable);
+    }
+    return await _picker.pickImage(
+      source: ImageSource.camera,
+      preferredCameraDevice: switch (facing) {
+        DeviceCameraFacing.front => CameraDevice.front,
+        DeviceCameraFacing.back => CameraDevice.rear,
+      },
+      requestFullMetadata: false,
+    );
+  });
 
   DeviceCameraPermissionStatus _status(DeviceCameraPlatformPermission value) => switch (value) {
     DeviceCameraPlatformPermission.notDetermined => DeviceCameraPermissionStatus.notDetermined,

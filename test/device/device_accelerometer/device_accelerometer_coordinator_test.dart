@@ -83,6 +83,13 @@ void main() {
     await subscription.cancel();
     expect(host.configurations, [200000, null]);
   });
+  test('when native cleanup fails, it should report the failure to the caller canceling access', () async {
+    final subscription = listen();
+    await flush();
+    host.onConfigure = (_) async => throw PlatformException(code: 'sensorUnavailable');
+    subscriptions.remove(subscription);
+    await expectLater(subscription.cancel(), throwsA(isA<DeviceAccelerometerException>()));
+  });
   test('when cleanup is pending, it should await native cleanup before completing cancellation', () async {
     final stopped = Completer<void>();
     final subscription = listen();

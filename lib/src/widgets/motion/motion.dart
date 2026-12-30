@@ -9,6 +9,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../async/async_join/async_join.dart';
 import '../../rendering/resting_paint_transform.dart';
 import '../effects/blur_resampling_budget.dart';
 import '../effects/resampled_effect_blur.dart';

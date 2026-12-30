@@ -1,5 +1,6 @@
-import 'package:flutter/widgets.dart' show Locale;
+import 'package:flutter/widgets.dart' show Locale, ObjectKey;
 
+import '../../async/async_join/async_join.dart';
 import '../../exceptions/device_location_exception.dart';
 import '../../exceptions/device_location_exception_reason.dart';
 import '../device_settings_resume.dart';
@@ -26,19 +27,10 @@ interface class DeviceLocation {
   /// Creates a utility for managing the device's foreground location access.
   const new();
 
-  static DeviceLocationPlatform? _permissionPlatform;
-  static Future<DeviceLocationPermissionStatus>? _pendingPermission;
-  static DeviceLocationPlatform? _coordinatesPlatform;
-  static Future<DeviceLocationCoordinates>? _pendingCoordinates;
-  static final List<
-    ({
-      DeviceLocationPlatform platform,
-      DeviceLocationCoordinates coordinates,
-      String? localeIdentifier,
-      Future<DeviceLocationAddress> future,
-    })
-  >
-  _pendingAddresses = [];
+  static final AsyncJoinFamily<ObjectKey, DeviceLocationPermissionStatus> _permissionJoins = AsyncJoin.family();
+  static final AsyncJoinFamily<ObjectKey, DeviceLocationCoordinates> _coordinateJoins = AsyncJoin.family();
+  static final AsyncJoinFamily<({ObjectKey platform, ObjectKey coordinates, String? locale}), DeviceLocationAddress>
+  _addressJoins = AsyncJoin.family();
 
   /// Reports the application's current foreground location permission.
   ///
@@ -50,7 +42,7 @@ interface class DeviceLocation {
   /// Throws [DeviceLocationException] when host configuration is missing or
   /// the operation is unavailable on the current platform.
   Future<DeviceLocationPermissionStatus> get permissionStatus {
-    return _checkPermission(DeviceLocationPlatform.instance);
+    return _run(DeviceLocationPlatform.instance.checkPermission);
   }
 
   /// Requests foreground location permission and returns the resulting status.
@@ -75,15 +67,8 @@ interface class DeviceLocation {
   ///
   /// Overlapping acquisitions share one native coordinates request. A call
   /// made after that request completes starts a fresh request.
-  Future<DeviceLocationCoordinates> getCurrentCoordinates({
-    bool requestPermission = true,
-  }) {
-    final platform = DeviceLocationPlatform.instance;
-    return _getCurrentCoordinatesWithPlatform(
-      platform,
-      requestPermission: requestPermission,
-    );
-  }
+  Future<DeviceLocationCoordinates> getCurrentCoordinates({bool requestPermission = true}) =>
+      _readCoordinates(DeviceLocationPlatform.instance, requestPermission: requestPermission);
 
   /// Retrieves the device-formatted address for fresh foreground coordinates.
   ///
@@ -115,87 +100,13 @@ interface class DeviceLocation {
   }) async {
     try {
       final platform = DeviceLocationPlatform.instance;
-      final coordinates = await _getCurrentCoordinatesWithPlatform(
-        platform,
-        requestPermission: requestPermission,
-      );
-      return await _getAddress(
-        platform,
-        coordinates,
-        locale?.toLanguageTag(),
-      );
-    } on DeviceLocationException {
-      rethrow;
-    } on Object catch (error) {
-      throw DeviceLocationException(
-        DeviceLocationExceptionReason.operationUnavailable,
-        cause: error,
-      );
-    }
-  }
+      final coordinates = await _readCoordinates(platform, requestPermission: requestPermission);
+      final languageTag = locale?.toLanguageTag();
 
-  Future<DeviceLocationCoordinates> _getCurrentCoordinatesWithPlatform(
-    DeviceLocationPlatform platform, {
-    required bool requestPermission,
-  }) async {
-    try {
-      await _ensureLocationServicesEnabled(platform);
-      var permission = await _checkPermission(platform);
-
-      if (!permission.isGranted && requestPermission) {
-        permission = await _requestPermission(platform);
-      }
-
-      _ensurePermissionGranted(permission);
-      return await _getCurrentCoordinates(platform);
-    } on DeviceLocationException {
-      rethrow;
-    } on Exception catch (error) {
-      throw DeviceLocationException(
-        DeviceLocationExceptionReason.operationUnavailable,
-        cause: error,
-      );
-    }
-  }
-
-  Future<DeviceLocationAddress> _getAddress(
-    DeviceLocationPlatform platform,
-    DeviceLocationCoordinates coordinates,
-    String? localeIdentifier,
-  ) {
-    for (final pending in _pendingAddresses) {
-      if (identical(pending.platform, platform) &&
-          identical(pending.coordinates, coordinates) &&
-          pending.localeIdentifier == localeIdentifier) {
-        return pending.future;
-      }
-    }
-
-    late final Future<DeviceLocationAddress> request;
-
-    request = _performAddressRequest(platform, coordinates, localeIdentifier).whenComplete(() {
-      _pendingAddresses.removeWhere(
-        (pending) => identical(pending.future, request),
-      );
-    });
-    _pendingAddresses.add((
-      platform: platform,
-      coordinates: coordinates,
-      localeIdentifier: localeIdentifier,
-      future: request,
-    ));
-    return request;
-  }
-
-  Future<DeviceLocationAddress> _performAddressRequest(
-    DeviceLocationPlatform platform,
-    DeviceLocationCoordinates coordinates,
-    String? localeIdentifier,
-  ) async {
-    try {
-      return await platform.getAddress(
-        coordinates: coordinates,
-        localeIdentifier: localeIdentifier,
+      // Equal coordinates can belong to separate acquisitions.
+      final key = (platform: ObjectKey(platform), coordinates: ObjectKey(coordinates), locale: languageTag);
+      return await _addressJoins[key](
+        () => platform.getAddress(coordinates: coordinates, localeIdentifier: languageTag),
       );
     } on DeviceLocationException {
       rethrow;
@@ -216,139 +127,63 @@ interface class DeviceLocation {
   /// If settings open, [onResume] runs once when the app regains focus,
   /// including in split-screen. Recheck [permissionStatus] before continuing.
   /// Opening camera or location settings again replaces any pending callback.
-  Future<bool> openLocationSettings({void Function()? onResume}) async {
-    try {
-      return await DeviceSettingsResume.open(
-        launch: DeviceLocationPlatform.instance.openLocationSettings,
-        onResume: onResume,
-      );
-    } on DeviceLocationException {
-      rethrow;
-    } on Exception catch (error) {
-      throw DeviceLocationException(
-        DeviceLocationExceptionReason.operationUnavailable,
-        cause: error,
-      );
-    }
-  }
+  Future<bool> openLocationSettings({void Function()? onResume}) => _run(
+    () => DeviceSettingsResume.open(
+      launch: DeviceLocationPlatform.instance.openLocationSettings,
+      onResume: onResume,
+    ),
+  );
 
-  Future<DeviceLocationPermissionStatus> _checkPermission(
-    DeviceLocationPlatform platform,
-  ) async {
-    try {
-      return await platform.checkPermission();
-    } on DeviceLocationException {
-      rethrow;
-    } on Exception catch (error) {
-      throw DeviceLocationException(
-        DeviceLocationExceptionReason.operationUnavailable,
-        cause: error,
-      );
-    }
-  }
-
-  Future<DeviceLocationPermissionStatus> _requestPermission(
-    DeviceLocationPlatform platform,
-  ) {
-    final pending = _pendingPermission;
-    if (pending != null && identical(_permissionPlatform, platform)) {
-      return pending;
-    }
-
-    late final Future<DeviceLocationPermissionStatus> request;
-    request = _performPermissionRequest(platform).whenComplete(() {
-      if (identical(_pendingPermission, request)) {
-        _pendingPermission = null;
-        _permissionPlatform = null;
-      }
+  Future<DeviceLocationPermissionStatus> _requestPermission(DeviceLocationPlatform platform) {
+    return _permissionJoins[ObjectKey(platform)](() async {
+      final permission = await _run(platform.checkPermission);
+      return switch (permission) {
+        DeviceLocationPermissionStatus.notDetermined ||
+        DeviceLocationPermissionStatus.denied => await _run(platform.requestPermission),
+        DeviceLocationPermissionStatus.deniedForever ||
+        DeviceLocationPermissionStatus.restricted ||
+        DeviceLocationPermissionStatus.whileInUse ||
+        DeviceLocationPermissionStatus.always => permission,
+      };
     });
-    _permissionPlatform = platform;
-    _pendingPermission = request;
-    return request;
   }
 
-  Future<DeviceLocationPermissionStatus> _performPermissionRequest(
-    DeviceLocationPlatform platform,
-  ) async {
-    try {
-      final permission = await platform.checkPermission();
-      if (permission.isGranted ||
-          permission == DeviceLocationPermissionStatus.deniedForever ||
-          permission == DeviceLocationPermissionStatus.restricted) {
-        return permission;
-      }
-      return await platform.requestPermission();
-    } on DeviceLocationException {
-      rethrow;
-    } on Exception catch (error) {
-      throw DeviceLocationException(
-        DeviceLocationExceptionReason.operationUnavailable,
-        cause: error,
-      );
-    }
-  }
-
-  Future<DeviceLocationCoordinates> _getCurrentCoordinates(
-    DeviceLocationPlatform platform,
-  ) {
-    final pending = _pendingCoordinates;
-    if (pending != null && identical(_coordinatesPlatform, platform)) {
-      return pending;
+  Future<DeviceLocationCoordinates> _readCoordinates(
+    DeviceLocationPlatform platform, {
+    required bool requestPermission,
+  }) async {
+    if (!await _run(platform.isServiceEnabled)) {
+      throw const DeviceLocationException(DeviceLocationExceptionReason.servicesDisabled);
     }
 
-    late final Future<DeviceLocationCoordinates> request;
-    request = _performCoordinatesRequest(platform).whenComplete(() {
-      if (identical(_pendingCoordinates, request)) {
-        _pendingCoordinates = null;
-        _coordinatesPlatform = null;
-      }
-    });
-    _coordinatesPlatform = platform;
-    _pendingCoordinates = request;
-    return request;
-  }
+    var permission = await _run(platform.checkPermission);
+    if (requestPermission && !permission.isGranted) permission = await _requestPermission(platform);
 
-  Future<DeviceLocationCoordinates> _performCoordinatesRequest(
-    DeviceLocationPlatform platform,
-  ) async {
-    try {
-      return await platform.getCurrentCoordinates();
-    } on DeviceLocationException {
-      rethrow;
-    } on Exception catch (error) {
-      throw DeviceLocationException(
-        DeviceLocationExceptionReason.coordinatesUnavailable,
-        cause: error,
-      );
-    }
-  }
-
-  Future<void> _ensureLocationServicesEnabled(
-    DeviceLocationPlatform platform,
-  ) async {
-    final enabled = await platform.isServiceEnabled();
-    if (enabled) return;
-
-    throw const DeviceLocationException(
-      DeviceLocationExceptionReason.servicesDisabled,
-    );
-  }
-
-  void _ensurePermissionGranted(DeviceLocationPermissionStatus permission) {
     switch (permission) {
       case DeviceLocationPermissionStatus.notDetermined:
       case DeviceLocationPermissionStatus.denied:
-        throw const DeviceLocationException(
-          DeviceLocationExceptionReason.permissionDenied,
-        );
+        throw const DeviceLocationException(DeviceLocationExceptionReason.permissionDenied);
       case DeviceLocationPermissionStatus.deniedForever:
       case DeviceLocationPermissionStatus.restricted:
-        throw const DeviceLocationException(
-          DeviceLocationExceptionReason.permissionPermanentlyDenied,
-        );
+        throw const DeviceLocationException(DeviceLocationExceptionReason.permissionPermanentlyDenied);
       case DeviceLocationPermissionStatus.whileInUse:
       case DeviceLocationPermissionStatus.always:
-        return;
+        return await _coordinateJoins[ObjectKey(platform)](
+          () => _run(platform.getCurrentCoordinates, failure: .coordinatesUnavailable),
+        );
+    }
+  }
+
+  Future<T> _run<T>(
+    Future<T> Function() operation, {
+    DeviceLocationExceptionReason failure = .operationUnavailable,
+  }) async {
+    try {
+      return await operation();
+    } on DeviceLocationException {
+      rethrow;
+    } on Exception catch (error) {
+      throw DeviceLocationException(failure, cause: error);
     }
   }
 }
