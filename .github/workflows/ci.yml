@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [source, test, web-and-example, package]
+        check: [source, web-and-example, package]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -99,9 +99,6 @@ jobs:
                 fvm dart test
               )
               ;;
-            test)
-              fvm flutter test --no-pub
-              ;;
             web-and-example)
               fvm flutter precache --linux
               python3 -m unittest discover -s test/shaders -p '*_test.py'
@@ -130,7 +127,6 @@ jobs:
                 test/widgets/native_selectable_text_web_test.dart
               (
                 cd example
-                fvm flutter pub get --enforce-lockfile
                 fvm flutter analyze --fatal-infos --no-pub
                 fvm flutter test --no-pub
               )
@@ -146,10 +142,15 @@ jobs:
               ;;
           esac
 
-  minimum-dependencies:
-    name: Minimum dependencies
+  flutter-tests:
+    name: Flutter tests (${{ matrix.dependencies }}, shard ${{ matrix.shard }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        dependencies: [upgrade, downgrade]
+        shard: [0, 1]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -162,15 +163,31 @@ jobs:
       - name: Set up FVM
         run: ./tool/setup_ci_fvm.sh
         shell: bash
-      - name: Test minimum dependencies
+      - name: Resolve dependencies
+        env:
+          RESOLUTION: ${{ matrix.dependencies }}
         run: |
-          fvm flutter pub downgrade --no-example
+          fvm flutter pub "$RESOLUTION" --no-example
           (
             cd example
             fvm flutter pub get --enforce-lockfile
           )
-          fvm flutter analyze --fatal-infos --no-pub
-          fvm flutter test --no-pub
+      - name: Analyze minimum dependencies
+        if: matrix.dependencies == 'downgrade' && matrix.shard == 0
+        run: fvm flutter analyze --fatal-infos --no-pub
+      - name: Run test shard
+        # Flutter's shard flags split cases within suites. Keep each file's
+        # setup and test order intact and compile it on only one runner.
+        shell: python
+        run: |
+          from pathlib import Path
+          import subprocess
+
+          files = sorted(path for path in Path('test').rglob('*_test.dart') if path.is_file())
+          shard = files[${{ matrix.shard }}::2]
+          if not shard:
+              raise SystemExit('Empty Flutter test shard')
+          subprocess.run(['fvm', 'flutter', 'test', '--no-pub', *shard], check=True)
 
   android-native:
     needs: changes
@@ -415,14 +432,14 @@ jobs:
   required:
     name: Required
     if: always()
-    needs: [changes, quality, minimum-dependencies, android-native, ios-native, macos-native, linux-native, windows-native, macos-generation]
+    needs: [changes, quality, flutter-tests, android-native, ios-native, macos-native, linux-native, windows-native, macos-generation]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Require every selected CI job
+      - name: "Require every selected CI job for PR #${{ github.event.pull_request.number }} at ${{ github.sha }}"
         env:
           CI_NEEDS: ${{ toJSON(needs) }}
         run: python3 tool/ci/ci_jobs.py required

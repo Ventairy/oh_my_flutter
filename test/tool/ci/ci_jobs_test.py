@@ -80,7 +80,7 @@ class CiJobsTest(unittest.TestCase):
                                  {'android/old file', 'moved.md', 'windows/deleted'})
 
     def test_when_gate_results_change_it_should_only_accept_expected_skips(self):
-        needs = {job: {'result': 'success'} for job in ('changes', 'quality', 'minimum-dependencies', *CiJobs.optional)}
+        needs = {job: {'result': 'success'} for job in ('changes', 'quality', 'flutter-tests', *CiJobs.optional)}
         needs['changes']['outputs'] = {job: 'true' for job in CiJobs.optional}
         cases = [('pull_request', None, None, None, []), ('push', None, None, None, [])]
         for result in ('failure', 'cancelled', 'skipped'):
@@ -102,9 +102,9 @@ class CiJobsTest(unittest.TestCase):
                 self.assertEqual(CiJobs.failures(value, event), expected)
 
     def test_when_a_mandatory_job_does_not_succeed_it_should_fail_the_gate(self):
-        for job in ('changes', 'quality', 'minimum-dependencies'):
+        for job in ('changes', 'quality', 'flutter-tests'):
             for result in ('skipped', 'failure', 'cancelled'):
-                needs = {key: {'result': 'success'} for key in ('changes', 'quality', 'minimum-dependencies', *CiJobs.optional)}
+                needs = {key: {'result': 'success'} for key in ('changes', 'quality', 'flutter-tests', *CiJobs.optional)}
                 needs['changes']['outputs'] = {key: 'true' for key in CiJobs.optional}
                 needs[job]['result'] = result
                 with self.subTest(job=job, result=result):
