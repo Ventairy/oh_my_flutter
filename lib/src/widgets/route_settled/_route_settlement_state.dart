@@ -5,7 +5,8 @@ mixin _RouteSettlementState<T extends StatefulWidget> on State<T> {
   Animation<double>? _secondaryRouteAnimation;
   ValueListenable<bool>? _gestureNotifier;
   bool _isRouteSettled = false;
-  bool _routeIsCurrent = true;
+  bool _routeIsCurrent = false;
+  ModalRoute<Object?>? _route;
   bool _waitingForSecondaryDismissal = false;
 
   void onRouteSettlementChanged({required bool settled});
@@ -53,6 +54,7 @@ mixin _RouteSettlementState<T extends StatefulWidget> on State<T> {
     super.didChangeDependencies();
 
     final route = ModalRoute.of(context);
+    _route = route;
     final wasCurrent = _routeIsCurrent;
     _routeIsCurrent = route?.isCurrent ?? true;
     if (!_routeIsCurrent) {

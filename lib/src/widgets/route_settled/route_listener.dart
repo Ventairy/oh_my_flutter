@@ -1,22 +1,41 @@
 part of 'route_settled.dart';
 
-/// Runs actions in response to the enclosing route's navigation lifecycle,
-/// without changing [child].
+/// Runs screen-specific actions in response to navigation and app lifecycle
+/// changes without changing [child].
 ///
-/// The settled callback runs after the route enters, after a covering route
-/// leaves, or after a cancelled navigation gesture. Without an enclosing route,
-/// the child is treated as settled. Callbacks do not run when this widget is
-/// disposed. See the [RouteListener guide](https://github.com/Ventairy/oh_my_flutter/blob/main/doc/widgets/route_listener.md).
+/// Without an enclosing route, the listener is treated as current and settled.
+/// See the [RouteListener guide](https://github.com/Ventairy/oh_my_flutter/blob/main/doc/widgets/route_listener.md).
 class RouteListener extends StatefulWidget {
-  /// Creates a listener for the enclosing route's navigation lifecycle.
-  const new({required this.child, this.onSettled, this.onUnsettled, this.onProgressChanged, super.key})
-    : assert(
-        onSettled != null || onUnsettled != null || onProgressChanged != null,
-        'Provide at least one route callback.',
-      );
+  /// Creates a listener for the enclosing route and app lifecycle.
+  const new({
+    required this.child,
+    this.onEnter,
+    this.onResume,
+    this.onSettled,
+    this.onUnsettled,
+    this.onProgressChanged,
+    super.key,
+  }) : assert(
+         onEnter != null || onResume != null || onSettled != null || onUnsettled != null || onProgressChanged != null,
+         'Provide at least one route callback.',
+       );
 
   /// The widget returned unchanged while the route is observed.
   final Widget child;
+
+  /// Starts work when the route opens or becomes current again.
+  ///
+  /// Runs after the first current frame, before [onSettled], without waiting
+  /// for navigation motion to finish. Rebuilds and cancelled back gestures
+  /// alone do not trigger another entry.
+  final VoidCallback? onEnter;
+
+  /// Refreshes the current screen whenever the app resumes.
+  ///
+  /// Includes brief interruptions. Mounting while the app is already resumed
+  /// does not trigger this callback. Resumes while covered are skipped.
+  /// If [onEnter] also applies, both callbacks run.
+  final VoidCallback? onResume;
 
   /// Called when the route becomes current and its navigation motion finishes.
   final VoidCallback? onSettled;
@@ -44,6 +63,7 @@ class RouteListener extends StatefulWidget {
 }
 
 class _RouteListenerState extends State<RouteListener> with _RouteSettlementState<RouteListener> {
+  AppLifecycleListener? _lifecycle;
   final List<bool> _pendingSettlements = [];
   bool _deliveryScheduled = false;
   Animation<double>? _progressAnimation;
@@ -52,9 +72,22 @@ class _RouteListenerState extends State<RouteListener> with _RouteSettlementStat
   double? _pendingProgress;
   double? _lastDeliveredProgress;
 
+  void _observeResume() {
+    if (widget.onResume == null) {
+      _lifecycle?.dispose();
+      _lifecycle = null;
+      return;
+    }
+    _lifecycle ??= AppLifecycleListener(
+      onResume: () {
+        if (_route?.isCurrent ?? true) widget.onResume?.call();
+      },
+    );
+  }
+
   void _observeProgress() {
     final enabled = widget.onProgressChanged != null;
-    final animation = enabled ? ModalRoute.of(context)?.animation : null;
+    final animation = enabled ? _route?.animation : null;
     if (enabled == _observingProgress && identical(animation, _progressAnimation)) return;
 
     _progressAnimation?.removeListener(_handleProgressChanged);
@@ -87,18 +120,27 @@ class _RouteListenerState extends State<RouteListener> with _RouteSettlementStat
 
   @override
   void didChangeDependencies() {
+    final wasCurrent = _routeIsCurrent;
     super.didChangeDependencies();
+    if (!wasCurrent && _routeIsCurrent && widget.onEnter != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && (_route?.isCurrent ?? true)) widget.onEnter?.call();
+      });
+    }
+    _observeResume();
     _observeProgress();
   }
 
   @override
   void didUpdateWidget(covariant RouteListener oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _observeResume();
     _observeProgress();
   }
 
   @override
   void dispose() {
+    _lifecycle?.dispose();
     _progressAnimation?.removeListener(_handleProgressChanged);
     super.dispose();
   }

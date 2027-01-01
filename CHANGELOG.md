@@ -1,3 +1,9 @@
+## Unreleased
+
+- Start work when a screen becomes current with
+  [`RouteListener.onEnter`](doc/widgets/route_listener.md) and refresh it
+  when the app resumes with `onResume`.
+
 ## 0.42.0
 
 - Recognize connection failures and transfer timeouts with

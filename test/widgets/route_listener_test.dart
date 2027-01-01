@@ -8,6 +8,150 @@ import 'route_listener/route_listener_progress_route.dart';
 
 void main() {
   group('RouteListener', () {
+    test('when no callback is provided, it should reject the listener', () {
+      expect(() => RouteListener(child: const SizedBox()), throwsAssertionError);
+    });
+
+    testWidgets('when mounted without a route, it should enter once across rebuilds', (tester) async {
+      var entries = 0;
+      for (var i = 0; i < 2; i++) {
+        await tester.pumpWidget(RouteListener(onEnter: () => entries++, child: const SizedBox()));
+      }
+      expect(entries, 1);
+    });
+
+    testWidgets('when initially current, it should enter before settling without a synthetic resume', (tester) async {
+      final events = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RouteListener(
+            onEnter: () => events.add('enter'),
+            onResume: () => events.add('resume'),
+            onSettled: () => events.add('settled'),
+            child: const SizedBox(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(events, ['enter', 'settled']);
+    });
+
+    testWidgets('when entering during navigation, it should run before the animation completes', (tester) async {
+      final animation = AnimationController(vsync: tester, value: 0.2);
+      addTearDown(animation.dispose);
+      final events = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          onGenerateRoute: (_) => RouteListenerProgressRoute(
+            progress: animation,
+            builder: (_) => RouteListener(
+              onEnter: () => events.add('enter'),
+              onSettled: () => events.add('settled'),
+              child: const SizedBox(),
+            ),
+          ),
+        ),
+      );
+      expect(events, ['enter']);
+    });
+
+    testWidgets('when a gesture is cancelled, it should stay in the same entry', (tester) async {
+      var entries = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RouteListener(onEnter: () => entries++, child: const SizedBox()),
+        ),
+      );
+      final navigator = Navigator.of(tester.element(find.byType(RouteListener)))..didStartUserGesture();
+      await tester.pump();
+      navigator.didStopUserGesture();
+      await tester.pumpAndSettle();
+      expect(entries, 1);
+    });
+
+    testWidgets('when uncovered, it should enter again without replaying a covered resume', (tester) async {
+      final events = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RouteListener(
+            onEnter: () => events.add('enter'),
+            onResume: () => events.add('resume'),
+            child: const SizedBox(),
+          ),
+        ),
+      );
+      final navigator = Navigator.of(tester.element(find.byType(RouteListener)))
+        ..push<void>(MaterialPageRoute(builder: (_) => const SizedBox()));
+      await tester.pumpAndSettle();
+      tester.binding
+        ..handleAppLifecycleStateChanged(.inactive)
+        ..handleAppLifecycleStateChanged(.resumed);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(events, ['enter', 'enter']);
+    });
+
+    testWidgets('when the app resumes repeatedly, it should deliver every resume while current', (tester) async {
+      var resumes = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RouteListener(onResume: () => resumes++, child: const SizedBox()),
+        ),
+      );
+      tester.binding
+        ..handleAppLifecycleStateChanged(.inactive)
+        ..handleAppLifecycleStateChanged(.hidden)
+        ..handleAppLifecycleStateChanged(.paused)
+        ..handleAppLifecycleStateChanged(.hidden)
+        ..handleAppLifecycleStateChanged(.inactive)
+        ..handleAppLifecycleStateChanged(.resumed)
+        ..handleAppLifecycleStateChanged(.inactive)
+        ..handleAppLifecycleStateChanged(.resumed);
+      await tester.pump();
+      expect(resumes, 2);
+    });
+
+    testWidgets('when entry and resume share a handler in one frame, it should deliver both', (tester) async {
+      var calls = 0;
+      void record() => calls++;
+      tester.binding.addPostFrameCallback((_) {
+        tester.binding
+          ..handleAppLifecycleStateChanged(.inactive)
+          ..handleAppLifecycleStateChanged(.resumed);
+      });
+      await tester.pumpWidget(RouteListener(onEnter: record, onResume: record, child: const SizedBox()));
+      expect(calls, 2);
+    });
+
+    testWidgets('when resume is enabled, replaced and disabled, it should use only the active callback', (
+      tester,
+    ) async {
+      final events = <String>[];
+      for (final label in [null, 'first', 'second', null]) {
+        await tester.pumpWidget(
+          RouteListener(
+            onEnter: () => events.add('enter'),
+            onResume: label == null ? null : () => events.add(label),
+            child: const SizedBox(),
+          ),
+        );
+        tester.binding
+          ..handleAppLifecycleStateChanged(.inactive)
+          ..handleAppLifecycleStateChanged(.resumed);
+      }
+      expect(events, ['enter', 'first', 'second']);
+    });
+
+    testWidgets('when disposed, it should stop responding to resumes', (tester) async {
+      var resumes = 0;
+      await tester.pumpWidget(RouteListener(onResume: () => resumes++, child: const SizedBox()));
+      await tester.pumpWidget(const SizedBox());
+      tester.binding
+        ..handleAppLifecycleStateChanged(.inactive)
+        ..handleAppLifecycleStateChanged(.resumed);
+      expect(resumes, 0);
+    });
+
     for (final initial in [0.0, 0.7, 1.0]) {
       testWidgets(
         'when mounted at progress $initial with only a progress callback, it should report the initial value after the frame',
